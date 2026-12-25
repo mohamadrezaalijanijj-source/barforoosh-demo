@@ -19,14 +19,12 @@
   <div id="modal-root"></div>
 
   <script>
-    // ===== کمکی امن برای متن =====
     function esc(v) {
       return String(v == null ? '' : v)
         .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    // ===== تصویر SVG پیش‌فرض =====
     function img(text, c1, c2) {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">'
         + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
@@ -39,7 +37,6 @@
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    // ===== فشرده‌سازی عکس =====
     function compressImage(file, maxSize, quality) {
       return new Promise(function(resolve, reject) {
         if (!file) return resolve(null);
@@ -65,7 +62,6 @@
       });
     }
 
-    // ===== داده‌های پیش‌فرض =====
     var defaultShops = [
       {
         id: 's1', name: 'کارگاه حصیربافی درزیکلا', slug: 'hasir-derzikola',
@@ -96,7 +92,7 @@
       { id: 'p3', shopId: 's3', name: 'مونجوق‌دوزی دست‌ساز', slug: 'monjogh-dastdooz', category: 'مونجوق‌دوزی', categoryType: 'handicraft', price: 1200000, unit: 'عدد', emoji: '🪡', image: img('🪡 مونجوق‌دوزی', '#8B5CF6', '#6D28D9'), description: 'مونجوق‌دوزی سنتی بابل با نخ‌های رنگی و طرح‌های اصیل مازندرانی.', story: 'هنر مونجوق‌دوزی نسل‌ها در بابل حفظ شده است؛ کار مریم، هنرمند جوان بابل.', attributes: { material: 'نخ ابریشمی', dimensions: '۳۰×۳۰ سانتی‌متر', artisan: 'مریم' } },
       { id: 'p4', shopId: 's2', name: 'مربای بهارنارنج', slug: 'moraba-baharnarenj', category: 'مربا و عسل', categoryType: 'food', price: 220000, unit: 'بسته ۴۰۰ گرمی', emoji: '🍯', image: img('🍯 مربای بهارنارنج', '#FBBF24', '#D97706'), description: 'مربای بهارنارنج خانگی با شکر و گل بهارنارنج تازه.', story: 'گل‌های بهارنارنج از باغ‌های اطراف بابل چیده می‌شوند و مربا در دیگ مسی پخته می‌شود.', attributes: { weight: '۴۰۰ گرم', shelfLife: '۱۲۰ روز', storage: 'یخچال' } },
       { id: 'p5', shopId: 's1', name: 'زیرانداز حصیری', slug: 'zirandaz-hasiri', category: 'حصیربافی', categoryType: 'handicraft', price: 650000, unit: 'عدد', emoji: '🟫', image: img('زیرانداز حصیری', '#D97706', '#78350F'), description: 'زیرانداز حصیری با رنگ‌های طبیعی، مناسب کف اتاق و پیک‌نیک.', story: 'بافته‌شده در کارگاه درزیکلا با الیاف گندم و نی محلی.', attributes: { material: 'الیاف گندم و نی', dimensions: '۱۰۰×۷۰ سانتی‌متر' } },
-      { id: 'p6', shopId: 's2', name: 'لواشک آلوچه خانگی', slug: 'lavashak-aluche', category: 'لواشک و آلوچه', categoryType: 'food', price: 95000, unit: 'بسته ۲۰۰ گرمی', emoji: '🍇', image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'), description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.', story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.', attributes: { weight: '۲۰۰ گرم', shelfLife: '۱۸۰ روز' } }
+      { id: 'p6', shopId: 's2', name: 'لواشک آلوچه خانگی', slug: 'lavashak-aluche', category: 'لواشک و آلوچه', categoryType: 'food', price: 95000, unit: 'بسته 200 گرمی', emoji: '🍇', image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'), description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.', story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.', attributes: { weight: '۲۰۰ گرم', shelfLife: '۱۸۰ روز' } }
     ];
 
     var SHOPS_KEY = 'bf_shops_v6';
@@ -104,7 +100,6 @@
     var ORDERS_KEY = 'bf_orders_v6';
     var SESSION_KEY = 'bf_seller_session_v6';
 
-    // ===== ذخیره‌سازی =====
     function getShops() {
       try {
         var d = JSON.parse(localStorage.getItem(SHOPS_KEY));
@@ -132,7 +127,6 @@
       catch (e) { alert('خطا در ذخیره سفارش.'); return false; }
     }
 
-    // ===== نشست فروشنده =====
     function getSellerSession() {
       try { return localStorage.getItem(SESSION_KEY) || null; } catch (e) { return null; }
     }
@@ -146,7 +140,6 @@
       return getShops().find(function(s){ return s.id === id; }) || null;
     }
 
-    // ===== نرمال‌سازی شماره موبایل =====
     function normalizePhone(v) {
       var d = String(v || '').replace(/[^0-9]/g, '');
       if (d.indexOf('989') === 0) d = '0' + d.slice(2);
@@ -154,7 +147,6 @@
       return d;
     }
 
-    // ===== کمکی =====
     function fmt(n) { return Number(n).toLocaleString('fa-IR'); }
     function priceTag(n) { return fmt(n) + ' تومان'; }
     function findShop(id) { return getShops().find(function(s) { return s.id === id; }); }
@@ -168,7 +160,6 @@
         : 'bg-gradient-to-r from-pink-400 to-rose-500 text-white';
     }
 
-    // ===== هدر =====
     function header() {
       var orders = getOrders();
       var seller = getCurrentSeller();
@@ -193,7 +184,6 @@
         + '</div></div></header>';
     }
 
-    // ===== کارت محصول =====
     function productCard(p) {
       var shop = findShop(p.shopId) || { name: 'فروشگاه بابل', village: '' };
       return '<a href="#/product/' + p.slug + '" class="group block rounded-2xl border-2 border-white bg-white overflow-hidden shadow-sm hover:shadow-2xl hover:border-purple-300 hover:-translate-y-1 transition-all duration-200">'
@@ -208,7 +198,6 @@
         + '</div></a>';
     }
 
-    // ===== صفحه اصلی =====
     function homeView() {
       var products = getProducts();
       var handicrafts = products.filter(function(p) { return p.categoryType === 'handicraft'; });
@@ -233,7 +222,6 @@
         + '</div>';
     }
 
-    // ===== صفحه محصول =====
     function productView(slug) {
       var p = findProduct(slug);
       if (!p) return notFoundView();
@@ -265,7 +253,6 @@
         + '</div></div></div>';
     }
 
-    // ===== صفحه فروشگاه =====
     function shopView(slug) {
       var shop = findShopBySlug(slug);
       if (!shop) return notFoundView();
@@ -280,12 +267,45 @@
         + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' + list.map(productCard).join('') + '</div></div>';
     }
 
-    // ===== نقشه OSM =====
     function osmEmbedUrl(lat, lng) {
       var d = 0.004;
       var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
       return 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
     }
+
+    // ===== باز کردن مستقیم اپلیکیشن‌ها =====
+    window.openNeshan = function(lat, lng) {
+      var web = 'https://neshan.org/maps/@' + lat + ',' + lng + ',16z';
+      var ua = navigator.userAgent || '';
+      if (/android/i.test(ua)) {
+        var fb = encodeURIComponent(web);
+        window.location.href = 'intent://neshan.org/maps/@' + lat + ',' + lng + ',16z#Intent;scheme=https;package=org.rajman.neshan.traffic.tehran.navigation;S.browser_fallback_url=' + fb + ';end';
+      } else {
+        window.open(web, '_blank');
+      }
+    };
+
+    window.openBalad = function(lat, lng) {
+      var web = 'https://balad.ir/location?latitude=' + lat + '&longitude=' + lng;
+      var ua = navigator.userAgent || '';
+      if (/android/i.test(ua)) {
+        var fb = encodeURIComponent(web);
+        window.location.href = 'intent://balad.ir/location?latitude=' + lat + '&longitude=' + lng + '#Intent;scheme=https;package=ir.balad.balad;S.browser_fallback_url=' + fb + ';end';
+      } else {
+        window.open(web, '_blank');
+      }
+    };
+
+    window.openGoogleMaps = function(lat, lng) {
+      var web = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
+      var ua = navigator.userAgent || '';
+      if (/android/i.test(ua)) {
+        var fb = encodeURIComponent(web);
+        window.location.href = 'intent://maps.google.com/maps?daddr=' + lat + ',' + lng + '&dirflg=d#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=' + fb + ';end';
+      } else {
+        window.open(web, '_blank');
+      }
+    };
 
     // ===== مودال ثبت سفارش =====
     var modalRoot = document.getElementById('modal-root');
@@ -406,7 +426,6 @@
       modalOrderLatLng = null;
     };
 
-    // ===== موفقیت سفارش =====
     function orderSuccessView(orderId) {
       var order = getOrders().find(function(o) { return o.id === orderId; });
       if (!order) return notFoundView();
@@ -428,7 +447,6 @@
         + '</div></div>';
     }
 
-    // ===== سفارش‌های خریدار =====
     function ordersView() {
       var orders = getOrders();
       var statuses = {
@@ -460,7 +478,6 @@
         + '</div>';
     }
 
-    // ===== ورود فروشنده با OTP پیامکی شبیه‌سازی‌شده =====
     var otpState = { phone: null, code: null, shopId: null };
 
     function sellerLoginView() {
@@ -526,7 +543,6 @@
         return;
       }
 
-      // تولید کد ۶ رقمی شبیه‌سازی‌شده
       var code = String(Math.floor(100000 + Math.random() * 900000));
       otpState = { phone: phone, code: code, shopId: shop.id };
 
@@ -557,32 +573,26 @@
       render();
     };
 
-    // ===== کارت سفارش در پنل فروشنده =====
     function sellerOrderCard(o) {
       var hasLoc = o.lat && o.lng;
       var mapHtml = '';
       if (hasLoc) {
         var lat = o.lat, lng = o.lng;
-        var gmapsDir = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
-        var gmapsView = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
-        var neshan = 'https://neshan.org/maps/@' + lat + ',' + lng + ',16z';
-        var balad = 'https://balad.ir/location?latitude=' + lat + '&longitude=' + lng;
-
         mapHtml = '<div class="bg-purple-50 border-2 border-purple-100 rounded-xl p-2.5 space-y-2">'
           + '<div class="flex justify-between items-center">'
           + '<span class="text-[11px] font-bold text-purple-700">📍 موقعیت مبدأ سفارش</span>'
           + '<span class="text-[10px] text-stone-500" dir="ltr">' + lat + ' , ' + lng + '</span>'
           + '</div>'
           + '<div class="grid grid-cols-3 gap-1.5">'
-          + '<a href="' + neshan + '" target="_blank" rel="noopener" class="text-center bg-white border border-purple-200 text-purple-700 py-1.5 rounded-lg text-[11px] font-bold">🧭 نشان</a>'
-          + '<a href="' + balad + '" target="_blank" rel="noopener" class="text-center bg-white border border-purple-200 text-purple-700 py-1.5 rounded-lg text-[11px] font-bold">📍 بلد</a>'
-          + '<a href="' + gmapsDir + '" target="_blank" rel="noopener" class="text-center bg-white border border-purple-200 text-purple-700 py-1.5 rounded-lg text-[11px] font-bold">🗺️ گوگل‌مپ</a>'
+          + '<button type="button" onclick="openNeshan(' + lat + ',' + lng + ')" class="text-center bg-white border-2 border-purple-200 text-purple-700 py-2 rounded-lg text-[11px] font-black active:scale-95 transition">🧭 نشان</button>'
+          + '<button type="button" onclick="openBalad(' + lat + ',' + lng + ')" class="text-center bg-white border-2 border-purple-200 text-purple-700 py-2 rounded-lg text-[11px] font-black active:scale-95 transition">📍 بلد</button>'
+          + '<button type="button" onclick="openGoogleMaps(' + lat + ',' + lng + ')" class="text-center bg-white border-2 border-purple-200 text-purple-700 py-2 rounded-lg text-[11px] font-black active:scale-95 transition">🗺️ گوگل‌مپ</button>'
           + '</div>'
           + '<details class="bg-white rounded-lg border border-purple-100 p-2">'
           + '<summary class="text-[11px] font-bold text-stone-600 cursor-pointer">👁️ مشاهده روی نقشه</summary>'
           + '<iframe src="' + osmEmbedUrl(lat, lng) + '" class="w-full h-40 rounded-lg mt-2 border border-purple-100" loading="lazy"></iframe>'
-          + '<a href="' + gmapsView + '" target="_blank" rel="noopener" class="block text-center text-[11px] text-purple-600 mt-1 underline">باز کردن در گوگل‌مپ</a>'
           + '</details>'
+          + '<div class="text-[10px] text-stone-500 text-center">با زدن دکمه‌ها، اپلیکیشن نصب‌شده روی گوشی باز می‌شود.</div>'
           + '</div>';
       }
 
@@ -606,7 +616,6 @@
         + '</select></div></div>';
     }
 
-    // ===== پنل فروشنده =====
     function sellerPanelView(shop) {
       var orders = ordersOfShop(shop.id);
       var products = productsOfShop(shop.id);
@@ -654,7 +663,7 @@
         + '<input name="name" value="' + esc(shop.name || '') + '" required placeholder="نام فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<div class="grid grid-cols-2 gap-2">'
         + '<input name="village" value="' + esc(shop.village || '') + '" placeholder="روستا/محله" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
-        + '<input name="phone" value="' + esc(shop.phone || '') + '" placeholder="شماره موبایل فروشنده (برای ورود پیامکی)" dir="ltr" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '<input name="phone" value="' + esc(shop.phone || '') + '" placeholder="شماره موبایل فروشنده" dir="ltr" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
         + '</div>'
         + '<input name="whatsapp" value="' + esc(shop.whatsapp || '') + '" placeholder="واتساپ (98912...)" dir="ltr" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
         + '<textarea name="description" rows="2" placeholder="توضیحات فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">' + esc(shop.description || '') + '</textarea>'
@@ -719,7 +728,6 @@
       return sellerPanelView(seller);
     }
 
-    // ===== عملیات فروشنده =====
     window.changeOrderStatus = function(id, status) {
       var seller = getCurrentSeller();
       if (!seller) return;
@@ -766,7 +774,6 @@
       render();
     };
 
-    // ===== بایند فرم‌های فروشنده =====
     function bindSellerForms(shop) {
       var form = document.getElementById('addProductForm');
       if (form) {
@@ -868,7 +875,6 @@
       return header() + '<div class="max-w-md mx-auto text-center py-16"><div class="text-5xl mb-3">😕</div><p class="text-stone-600 text-sm mb-4">پیدا نشد.</p><a href="#/" class="inline-block bg-purple-600 text-white px-5 py-2 rounded-xl font-bold text-sm">بازگشت</a></div>';
     }
 
-    // ===== روتر =====
     function render() {
       var hash = window.location.hash || '#/';
       var app = document.getElementById('app');
