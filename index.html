@@ -92,13 +92,13 @@
       { id: 'p3', shopId: 's3', name: 'مونجوق‌دوزی دست‌ساز', slug: 'monjogh-dastdooz', category: 'مونجوق‌دوزی', categoryType: 'handicraft', price: 1200000, unit: 'عدد', emoji: '🪡', image: img('🪡 مونجوق‌دوزی', '#8B5CF6', '#6D28D9'), description: 'مونجوق‌دوزی سنتی بابل با نخ‌های رنگی و طرح‌های اصیل مازندرانی.', story: 'هنر مونجوق‌دوزی نسل‌ها در بابل حفظ شده است؛ کار مریم، هنرمند جوان بابل.', attributes: { material: 'نخ ابریشمی', dimensions: '۳۰×۳۰ سانتی‌متر', artisan: 'مریم' } },
       { id: 'p4', shopId: 's2', name: 'مربای بهارنارنج', slug: 'moraba-baharnarenj', category: 'مربا و عسل', categoryType: 'food', price: 220000, unit: 'بسته ۴۰۰ گرمی', emoji: '🍯', image: img('🍯 مربای بهارنارنج', '#FBBF24', '#D97706'), description: 'مربای بهارنارنج خانگی با شکر و گل بهارنارنج تازه.', story: 'گل‌های بهارنارنج از باغ‌های اطراف بابل چیده می‌شوند و مربا در دیگ مسی پخته می‌شود.', attributes: { weight: '۴۰۰ گرم', shelfLife: '۱۲۰ روز', storage: 'یخچال' } },
       { id: 'p5', shopId: 's1', name: 'زیرانداز حصیری', slug: 'zirandaz-hasiri', category: 'حصیربافی', categoryType: 'handicraft', price: 650000, unit: 'عدد', emoji: '🟫', image: img('زیرانداز حصیری', '#D97706', '#78350F'), description: 'زیرانداز حصیری با رنگ‌های طبیعی، مناسب کف اتاق و پیک‌نیک.', story: 'بافته‌شده در کارگاه درزیکلا با الیاف گندم و نی محلی.', attributes: { material: 'الیاف گندم و نی', dimensions: '۱۰۰×۷۰ سانتی‌متر' } },
-      { id: 'p6', shopId: 's2', name: 'لواشک آلوچه خانگی', slug: 'lavashak-aluche', category: 'لواشک و آلوچه', categoryType: 'food', price: 95000, unit: 'بسته 200 گرمی', emoji: '🍇', image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'), description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.', story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.', attributes: { weight: '۲۰۰ گرم', shelfLife: '۱۸۰ روز' } }
+      { id: 'p6', shopId: 's2', name: 'لواشک آلوچه خانگی', slug: 'lavashak-aluche', category: 'لواشک و آلوچه', categoryType: 'food', price: 95000, unit: 'بسته ۲۰۰ گرمی', emoji: '🍇', image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'), description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.', story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.', attributes: { weight: '۲۰۰ گرم', shelfLife: '۱۸۰ روز' } }
     ];
 
-    var SHOPS_KEY = 'bf_shops_v6';
-    var PRODUCTS_KEY = 'bf_products_v6';
-    var ORDERS_KEY = 'bf_orders_v6';
-    var SESSION_KEY = 'bf_seller_session_v6';
+    var SHOPS_KEY = 'bf_shops_v7';
+    var PRODUCTS_KEY = 'bf_products_v7';
+    var ORDERS_KEY = 'bf_orders_v7';
+    var SESSION_KEY = 'bf_seller_session_v7';
 
     function getShops() {
       try {
@@ -274,40 +274,73 @@
     }
 
     // ===== باز کردن مستقیم اپلیکیشن‌ها =====
+    function launchWithFallback(primaryUrl, fallbackUrl) {
+      var timer = setTimeout(function() {
+        if (!document.hidden) {
+          window.location.href = fallbackUrl;
+        }
+      }, 1500);
+      document.addEventListener('visibilitychange', function handler() {
+        if (document.hidden) {
+          clearTimeout(timer);
+          document.removeEventListener('visibilitychange', handler);
+        }
+      });
+      window.location.href = primaryUrl;
+    }
+
     window.openNeshan = function(lat, lng) {
-      var web = 'https://neshan.org/maps/@' + lat + ',' + lng + ',16z';
       var ua = navigator.userAgent || '';
+      var webFallback = 'https://neshan.org/maps/@' + lat + ',' + lng + ',16z';
       if (/android/i.test(ua)) {
-        var fb = encodeURIComponent(web);
-        window.location.href = 'intent://neshan.org/maps/@' + lat + ',' + lng + ',16z#Intent;scheme=https;package=org.rajman.neshan.traffic.tehran.navigation;S.browser_fallback_url=' + fb + ';end';
+        var intentUrl = 'intent://route?destination=' + lat + ',' + lng +
+          '#Intent;scheme=neshan;package=org.rajman.neshan.traffic.tehran.navigation;' +
+          'S.browser_fallback_url=' + encodeURIComponent(webFallback) + ';end';
+        window.location.href = intentUrl;
       } else {
-        window.open(web, '_blank');
+        var appScheme = 'neshan://route?destination=' + lat + ',' + lng;
+        launchWithFallback(appScheme, webFallback);
       }
     };
 
     window.openBalad = function(lat, lng) {
-      var web = 'https://balad.ir/location?latitude=' + lat + '&longitude=' + lng;
       var ua = navigator.userAgent || '';
+      var webFallback = 'https://balad.ir/location?latitude=' + lat + '&longitude=' + lng;
       if (/android/i.test(ua)) {
-        var fb = encodeURIComponent(web);
-        window.location.href = 'intent://balad.ir/location?latitude=' + lat + '&longitude=' + lng + '#Intent;scheme=https;package=ir.balad.balad;S.browser_fallback_url=' + fb + ';end';
+        var intentUrl = 'intent://route?destination=' + lat + ',' + lng +
+          '#Intent;scheme=balad;package=ir.balad.balad;' +
+          'S.browser_fallback_url=' + encodeURIComponent(webFallback) + ';end';
+        window.location.href = intentUrl;
       } else {
-        window.open(web, '_blank');
+        var appScheme = 'balad://route?destination=' + lat + ',' + lng;
+        launchWithFallback(appScheme, webFallback);
       }
     };
 
     window.openGoogleMaps = function(lat, lng) {
-      var web = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
       var ua = navigator.userAgent || '';
+      var webFallback = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
       if (/android/i.test(ua)) {
-        var fb = encodeURIComponent(web);
-        window.location.href = 'intent://maps.google.com/maps?daddr=' + lat + ',' + lng + '&dirflg=d#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=' + fb + ';end';
+        var intentUrl = 'intent://maps?daddr=' + lat + ',' + lng + '&dirflg=d' +
+          '#Intent;scheme=google.navigation;package=com.google.android.apps.maps;' +
+          'S.browser_fallback_url=' + encodeURIComponent(webFallback) + ';end';
+        window.location.href = intentUrl;
       } else {
-        window.open(web, '_blank');
+        window.open(webFallback, '_blank');
       }
     };
 
-    // ===== مودال ثبت سفارش =====
+    window.copyCoords = function(lat, lng) {
+      var text = lat + ',' + lng;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          alert('مختصات کپی شد:\n' + text + '\nمی‌توانید در اپ نشان، بلد یا گوگل‌مپ پیست کنید.');
+        });
+      } else {
+        prompt('مختصات را کپی کنید:', text);
+      }
+    };
+
     var modalRoot = document.getElementById('modal-root');
     var modalOrderLatLng = null;
 
@@ -327,7 +360,6 @@
         + '<div><label class="text-xs font-bold block mb-1">نام و نام خانوادگی *</label><input name="customerName" required class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm"></div>'
         + '<div><label class="text-xs font-bold block mb-1">شماره تماس *</label><input name="customerPhone" required type="tel" pattern="[0-9]{11}" dir="ltr" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm text-right"></div>'
         + '<div><label class="text-xs font-bold block mb-1">آدرس در بابل / نشانه *</label><textarea name="customerAddress" required rows="2" placeholder="مثلاً: بابل، خیابان کشاورز، کوچه سوم، پلاک ۱۲" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm resize-none"></textarea></div>'
-
         + '<div class="bg-purple-50 border-2 border-dashed border-purple-200 rounded-2xl p-3">'
         + '<div class="text-xs font-bold text-purple-700 mb-2">📍 موقعیت مکانی برای راحتی پیک (اختیاری)</div>'
         + '<button type="button" onclick="captureOrderLocation()" id="getLocBtn" class="w-full bg-white border-2 border-purple-300 text-purple-700 py-2 rounded-xl font-bold text-xs hover:bg-purple-100">📍 دریافت موقعیت GPS من</button>'
@@ -336,14 +368,11 @@
         + '<div id="locCoords" class="text-[11px] font-bold text-purple-700 text-center mb-1" dir="ltr"></div>'
         + '<iframe id="locMap" class="w-full h-36 rounded-xl border border-purple-200" loading="lazy"></iframe>'
         + '</div></div>'
-
         + '<div class="grid grid-cols-2 gap-2">'
         + '<div><label class="text-xs font-bold block mb-1">تعداد</label><input name="quantity" type="number" min="1" value="1" required class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm text-center font-bold"></div>'
         + '<div><label class="text-xs font-bold block mb-1">جمع کل</label><div id="orderTotal" class="w-full bg-purple-50 border-2 border-purple-100 rounded-xl px-3 py-2 font-black text-purple-700 text-center text-sm">' + priceTag(p.price) + '</div></div>'
         + '</div>'
-
         + '<div><label class="text-xs font-bold block mb-1">توضیحات سفارش (اختیاری)</label><textarea name="note" rows="1" placeholder="مثلاً: زنگ بزنید قبل از ارسال" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm resize-none"></textarea></div>'
-
         + '<div class="flex gap-2 pt-2">'
         + '<button type="button" onclick="closeModal()" class="flex-1 border-2 border-stone-200 py-2.5 rounded-xl font-bold text-stone-600 text-sm">انصراف</button>'
         + '<button type="submit" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">✅ ثبت سفارش</button>'
@@ -494,28 +523,23 @@
         + '<h1 class="text-xl font-black">ورود فروشنده با پیامک</h1>'
         + '<p class="text-xs text-stone-600 mt-1">شماره موبایل خود را وارد کنید تا کد تأیید ارسال شود.</p>'
         + '</div>'
-
         + '<div class="bg-white rounded-2xl border-2 border-purple-100 p-4 space-y-3">'
         + '<div>'
         + '<label class="text-xs font-bold block mb-1">شماره موبایل فروشنده</label>'
         + '<input id="loginPhone" type="tel" dir="ltr" placeholder="09111111111" maxlength="11" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 text-center text-base font-bold tracking-wider">'
         + '</div>'
-
         + '<button type="button" id="sendOtpBtn" onclick="sendOtp()" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl font-black text-sm">📩 دریافت کد تأیید</button>'
-
         + '<div id="otpDemoBox" class="hidden bg-amber-50 border-2 border-amber-200 rounded-xl p-3 text-center">'
         + '<div class="text-[11px] text-amber-800 font-bold">کد پیامکی شبیه‌سازی‌شده (دمو)</div>'
         + '<div id="otpDemoCode" class="text-2xl font-black text-amber-900 tracking-widest my-1" dir="ltr"></div>'
         + '<div class="text-[10px] text-stone-500">در نسخه‌ی واقعی این کد از طریق پنل پیامکی به گوشی شما ارسال می‌شود.</div>'
         + '</div>'
-
         + '<div id="otpVerifyBox" class="hidden space-y-2">'
         + '<label class="text-xs font-bold block">کد تأیید را وارد کنید</label>'
         + '<input id="loginOtp" type="tel" inputmode="numeric" dir="ltr" maxlength="6" placeholder="کد ۶ رقمی" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 text-center text-lg font-black tracking-widest">'
         + '<div id="otpError" class="text-xs text-red-500 hidden text-center">کد وارد شده اشتباه است!</div>'
         + '<button type="button" onclick="verifyOtp()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-xl font-black text-sm">✅ ورود به پنل فروشنده</button>'
         + '</div>'
-
         + '<div class="pt-2 border-t border-dashed border-purple-100">'
         + '<div class="text-[11px] text-stone-500 mb-1.5">شماره‌های دمو (برای تست):</div>'
         + '<div class="flex flex-wrap gap-1.5">' + demoHint + '</div>'
@@ -542,10 +566,8 @@
         alert('این شماره به عنوان فروشنده ثبت نشده است. لطفاً از شماره‌های دمو استفاده کنید.');
         return;
       }
-
       var code = String(Math.floor(100000 + Math.random() * 900000));
       otpState = { phone: phone, code: code, shopId: shop.id };
-
       document.getElementById('otpDemoBox').classList.remove('hidden');
       document.getElementById('otpDemoCode').textContent = code;
       document.getElementById('otpVerifyBox').classList.remove('hidden');
@@ -588,11 +610,12 @@
           + '<button type="button" onclick="openBalad(' + lat + ',' + lng + ')" class="text-center bg-white border-2 border-purple-200 text-purple-700 py-2 rounded-lg text-[11px] font-black active:scale-95 transition">📍 بلد</button>'
           + '<button type="button" onclick="openGoogleMaps(' + lat + ',' + lng + ')" class="text-center bg-white border-2 border-purple-200 text-purple-700 py-2 rounded-lg text-[11px] font-black active:scale-95 transition">🗺️ گوگل‌مپ</button>'
           + '</div>'
+          + '<button type="button" onclick="copyCoords(' + lat + ',' + lng + ')" class="w-full bg-white border-2 border-purple-200 text-stone-700 py-2 rounded-lg text-[11px] font-bold active:scale-95 transition">📋 کپی مختصات</button>'
           + '<details class="bg-white rounded-lg border border-purple-100 p-2">'
           + '<summary class="text-[11px] font-bold text-stone-600 cursor-pointer">👁️ مشاهده روی نقشه</summary>'
           + '<iframe src="' + osmEmbedUrl(lat, lng) + '" class="w-full h-40 rounded-lg mt-2 border border-purple-100" loading="lazy"></iframe>'
           + '</details>'
-          + '<div class="text-[10px] text-stone-500 text-center">با زدن دکمه‌ها، اپلیکیشن نصب‌شده روی گوشی باز می‌شود.</div>'
+          + '<div class="text-[10px] text-stone-500 text-center">با زدن دکمه‌ها، اپلیکیشن نصب‌شده روی گوشی باز می‌شود. اگر اپ باز نشد، مختصات را کپی و در اپ پیست کنید.</div>'
           + '</div>';
       }
 
@@ -637,7 +660,6 @@
 
       return header()
         + '<div class="max-w-3xl mx-auto px-4 py-5 space-y-5">'
-
         + '<div class="bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500 text-white rounded-3xl p-5 shadow-lg">'
         + '<div class="flex justify-between items-start gap-2">'
         + '<div>'
@@ -697,7 +719,6 @@
         + '<input name="emoji" placeholder="ایموجی (مثل 🫙)" maxlength="4" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<textarea name="description" rows="2" placeholder="توضیح کوتاه محصول" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs"></textarea>'
         + '<textarea name="story" rows="2" placeholder="داستان محصول (مزیت بارفروش)" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs"></textarea>'
-
         + '<div class="bg-purple-50 border-2 border-dashed border-purple-200 rounded-2xl p-3 text-center">'
         + '<div class="text-xs font-bold text-purple-700 mb-2">📸 انتخاب عکس از گالری یا دوربین</div>'
         + '<input type="file" id="productImageInput" accept="image/*" class="w-full text-xs bg-white rounded-xl p-2 border border-purple-200">'
@@ -707,7 +728,6 @@
         + '</div>'
         + '<div class="text-[10px] text-stone-500 mt-1">اگر عکسی انتخاب نکنی، تصویر پیش‌فرض رنگی ساخته می‌شود.</div>'
         + '</div>'
-
         + '<button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">افزودن به ویترین این فروشگاه</button>'
         + '</form></section>'
 
