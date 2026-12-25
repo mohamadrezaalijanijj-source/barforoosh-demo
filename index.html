@@ -27,12 +27,12 @@
         + '<stop offset="100%" stop-color="' + c2 + '"/>'
         + '</linearGradient></defs>'
         + '<rect width="600" height="600" fill="url(#g)"/>'
-        + '<text x="300" y="320" font-family="Tahoma,sans-serif" font-size="50" font-weight="700" fill="white" text-anchor="middle" dominant-baseline="central">' + text + '</text>'
+        + '<text x="300" y="320" font-family="Tahoma,sans-serif" font-size="46" font-weight="700" fill="white" text-anchor="middle" dominant-baseline="central">' + text + '</text>'
         + '</svg>';
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    // ===== فشرده‌سازی عکس انتخاب‌شده از گوشی =====
+    // ===== فشرده‌سازی عکس از گالری/دوربین =====
     function compressImage(file, maxSize, quality) {
       return new Promise(function(resolve, reject) {
         if (!file) return resolve(null);
@@ -60,9 +60,27 @@
 
     // ===== داده‌های پیش‌فرض =====
     var defaultShops = [
-      { id: 's1', name: 'کارگاه حصیربافی درزیکلا', slug: 'hasir-derzikola', type: 'handicraft', village: 'درزیکلا', verified: true, description: 'محصولات دست‌باف از الیاف طبیعی گندم، تولید روستای ملی حصیر درزیکلا بابل.', cover: img('حصیربافی درزیکلا', '#F59E0B', '#B45309') },
-      { id: 's2', name: 'سوغات خانگی بابل', slug: 'soghat-babol', type: 'food', village: 'بابل', verified: true, description: 'ترشی، مربا، شیرینی و محصولات غذایی خانگی با مواد اولیه محلی.', cover: img('سوغات خانگی بابل', '#EC4899', '#BE185D') },
-      { id: 's3', name: 'کارگاه مونجوق‌دوزی مریم', slug: 'monjogh-maryam', type: 'handicraft', village: 'بابل', verified: true, description: 'مونجوق‌دوزی و ملیله‌کاری دست‌ساز با طرح‌های سنتی مازندران.', cover: img('مونجوق‌دوزی مریم', '#8B5CF6', '#6D28D9') }
+      {
+        id: 's1', name: 'کارگاه حصیربافی درزیکلا', slug: 'hasir-derzikola',
+        type: 'handicraft', village: 'درزیکلا', verified: true, pin: '1234',
+        phone: '09111111111', whatsapp: '989111111111',
+        description: 'محصولات دست‌باف از الیاف طبیعی گندم، تولید روستای ملی حصیر درزیکلا بابل.',
+        cover: img('حصیربافی درزیکلا', '#F59E0B', '#B45309')
+      },
+      {
+        id: 's2', name: 'سوغات خانگی بابل', slug: 'soghat-babol',
+        type: 'food', village: 'بابل', verified: true, pin: '1234',
+        phone: '09122222222', whatsapp: '989122222222',
+        description: 'ترشی، مربا، شیرینی و محصولات غذایی خانگی با مواد اولیه محلی.',
+        cover: img('سوغات خانگی بابل', '#EC4899', '#BE185D')
+      },
+      {
+        id: 's3', name: 'کارگاه مونجوق‌دوزی مریم', slug: 'monjogh-maryam',
+        type: 'handicraft', village: 'بابل', verified: true, pin: '1234',
+        phone: '09133333333', whatsapp: '989133333333',
+        description: 'مونجوق‌دوزی و ملیله‌کاری دست‌ساز با طرح‌های سنتی مازندران.',
+        cover: img('مونجوق‌دوزی مریم', '#8B5CF6', '#6D28D9')
+      }
     ];
 
     var defaultProducts = [
@@ -74,42 +92,78 @@
       { id: 'p6', shopId: 's2', name: 'لواشک آلوچه خانگی', slug: 'lavashak-aluche', category: 'لواشک و آلوچه', categoryType: 'food', price: 95000, unit: 'بسته ۲۰۰ گرمی', emoji: '🍇', image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'), description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.', story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.', attributes: { weight: '۲۰۰ گرم', shelfLife: '۱۸۰ روز' } }
     ];
 
-    var PRODUCTS_KEY = 'bf_products_v4';
-    var ORDERS_KEY = 'bf_orders_v4';
-    var SHOPS_KEY = 'bf_shops_v4';
+    var SHOPS_KEY = 'bf_shops_v5';
+    var PRODUCTS_KEY = 'bf_products_v5';
+    var ORDERS_KEY = 'bf_orders_v5';
+    var SESSION_KEY = 'bf_seller_session_v5';
 
+    // ===== توابع ذخیره‌سازی =====
     function getShops() {
-      try { var d = JSON.parse(localStorage.getItem(SHOPS_KEY)); return d && d.length ? d : defaultShops; }
-      catch (e) { return defaultShops; }
+      try {
+        var d = JSON.parse(localStorage.getItem(SHOPS_KEY));
+        if (d && d.length) {
+          // اطمینان از وجود pin برای فروشگاه‌های قدیمی
+          d.forEach(function(s){ if (!s.pin) s.pin = '1234'; });
+          return d;
+        }
+        return JSON.parse(JSON.stringify(defaultShops));
+      } catch (e) { return JSON.parse(JSON.stringify(defaultShops)); }
+    }
+    function saveShops(list) {
+      try { localStorage.setItem(SHOPS_KEY, JSON.stringify(list)); return true; }
+      catch (e) { alert('حافظه پر شده است.'); return false; }
     }
     function getProducts() {
-      try { var d = JSON.parse(localStorage.getItem(PRODUCTS_KEY)); return d && d.length ? d : defaultProducts; }
-      catch (e) { return defaultProducts; }
+      try { var d = JSON.parse(localStorage.getItem(PRODUCTS_KEY)); return d && d.length ? d : JSON.parse(JSON.stringify(defaultProducts)); }
+      catch (e) { return JSON.parse(JSON.stringify(defaultProducts)); }
     }
     function saveProducts(list) {
       try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(list)); return true; }
-      catch (e) { alert('حافظه مرورگر پر شده! چند محصول یا عکس قدیمی را حذف/تغییر بده.'); return false; }
+      catch (e) { alert('حافظه مرورگر پر شده! چند عکس یا محصول قدیمی را حذف کن.'); return false; }
     }
     function getOrders() {
       try { return JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]'); } catch (e) { return []; }
     }
-    function saveOrders(list) { localStorage.setItem(ORDERS_KEY, JSON.stringify(list)); }
+    function saveOrders(list) {
+      try { localStorage.setItem(ORDERS_KEY, JSON.stringify(list)); return true; }
+      catch (e) { alert('خطا در ذخیره سفارش.'); return false; }
+    }
 
+    // ===== نشست فروشنده =====
+    function getSellerSession() {
+      try { return localStorage.getItem(SESSION_KEY) || null; } catch (e) { return null; }
+    }
+    function setSellerSession(shopId) {
+      if (shopId) localStorage.setItem(SESSION_KEY, shopId);
+      else localStorage.removeItem(SESSION_KEY);
+    }
+    function getCurrentSeller() {
+      var id = getSellerSession();
+      if (!id) return null;
+      return getShops().find(function(s){ return s.id === id; }) || null;
+    }
+
+    // ===== کمکی =====
     function fmt(n) { return Number(n).toLocaleString('fa-IR'); }
     function priceTag(n) { return fmt(n) + ' تومان'; }
     function findShop(id) { return getShops().find(function(s) { return s.id === id; }); }
     function findShopBySlug(slug) { return getShops().find(function(s) { return s.slug === slug; }); }
     function findProduct(slug) { return getProducts().find(function(p) { return p.slug === slug; }); }
     function productsOfShop(id) { return getProducts().filter(function(p) { return p.shopId === id; }); }
+    function ordersOfShop(id) { return getOrders().filter(function(o) { return o.shopId === id; }); }
+
     function categoryStyle(type) {
       return type === 'handicraft'
         ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
         : 'bg-gradient-to-r from-pink-400 to-rose-500 text-white';
     }
 
+    // ===== هدر =====
     function header() {
       var orders = getOrders();
-      var pending = orders.filter(function(o) { return o.status === 'pending'; }).length;
+      var seller = getCurrentSeller();
+      var sellerPending = seller ? ordersOfShop(seller.id).filter(function(o){ return o.status === 'pending'; }).length : 0;
+
       return '<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-purple-100 shadow-sm">'
         + '<div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">'
         + '<a href="#/" class="flex items-center gap-2 group flex-shrink-0">'
@@ -123,12 +177,13 @@
         + (orders.length > 0 ? '<span class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-pink-500 text-white text-[10px] font-black flex items-center justify-center">' + fmt(orders.length) + '</span>' : '')
         + '</a>'
         + '<a href="#/seller" class="relative flex items-center gap-1 px-3 py-2 rounded-full bg-gradient-to-r from-amber-100 to-orange-100 text-orange-800 text-xs sm:text-sm font-bold">'
-        + '<span>🏪</span><span class="hidden sm:inline">پنل فروشنده</span>'
-        + (pending > 0 ? '<span class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">' + fmt(pending) + '</span>' : '')
+        + '<span>🏪</span><span class="hidden sm:inline">' + (seller ? 'پنل من' : 'پنل فروشنده') + '</span>'
+        + (sellerPending > 0 ? '<span class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">' + fmt(sellerPending) + '</span>' : '')
         + '</a>'
         + '</div></div></header>';
     }
 
+    // ===== کارت محصول =====
     function productCard(p) {
       var shop = findShop(p.shopId) || { name: 'فروشگاه بابل', village: '' };
       return '<a href="#/product/' + p.slug + '" class="group block rounded-2xl border-2 border-white bg-white overflow-hidden shadow-sm hover:shadow-2xl hover:border-purple-300 hover:-translate-y-1 transition-all duration-200">'
@@ -143,6 +198,7 @@
         + '</div></a>';
     }
 
+    // ===== صفحه اصلی =====
     function homeView() {
       var products = getProducts();
       var handicrafts = products.filter(function(p) { return p.categoryType === 'handicraft'; });
@@ -167,6 +223,7 @@
         + '</div>';
     }
 
+    // ===== صفحه محصول =====
     function productView(slug) {
       var p = findProduct(slug);
       if (!p) return notFoundView();
@@ -198,6 +255,7 @@
         + '</div></div></div>';
     }
 
+    // ===== صفحه فروشگاه =====
     function shopView(slug) {
       var shop = findShopBySlug(slug);
       if (!shop) return notFoundView();
@@ -212,6 +270,7 @@
         + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' + list.map(productCard).join('') + '</div></div>';
     }
 
+    // ===== مودال ثبت سفارش =====
     var modalRoot = document.getElementById('modal-root');
 
     window.openOrderModal = function(slug) {
@@ -260,13 +319,15 @@
           customerAddress: fd.get('customerAddress').trim(),
           quantity: q, total: p.price * q, status: 'pending'
         });
-        saveOrders(orders);
-        closeModal();
-        window.location.hash = '#/order-success/' + orderId;
+        if (saveOrders(orders)) {
+          closeModal();
+          window.location.hash = '#/order-success/' + orderId;
+        }
       });
     };
     window.closeModal = function() { modalRoot.innerHTML = ''; };
 
+    // ===== موفقیت سفارش =====
     function orderSuccessView(orderId) {
       var order = getOrders().find(function(o) { return o.id === orderId; });
       if (!order) return notFoundView();
@@ -274,18 +335,20 @@
         + '<div class="max-w-md mx-auto px-4 py-10 text-center">'
         + '<div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-4xl shadow-xl animate-pop">✅</div>'
         + '<h1 class="text-xl font-black mt-4 mb-1">سفارش شما ثبت شد!</h1>'
-        + '<p class="text-stone-600 text-xs mb-5">فروشنده در پنل خود سفارش را می‌بیند و تأیید می‌کند.</p>'
+        + '<p class="text-stone-600 text-xs mb-5">فروشنده‌ی «' + order.shopName + '» سفارش را در پنل خودش می‌بیند.</p>'
         + '<div class="bg-white rounded-2xl border-2 border-purple-200 p-4 text-right text-sm space-y-2 mb-5">'
         + '<div class="flex justify-between"><span>کد پیگیری:</span><span class="font-black text-purple-700" dir="ltr">' + order.id + '</span></div>'
         + '<div class="flex justify-between"><span>محصول:</span><span class="font-bold">' + order.productName + '</span></div>'
+        + '<div class="flex justify-between"><span>فروشنده:</span><span class="font-bold">' + order.shopName + '</span></div>'
         + '<div class="flex justify-between"><span>جمع:</span><span class="font-black text-purple-700">' + priceTag(order.total) + '</span></div>'
         + '</div>'
         + '<div class="space-y-2">'
-        + '<a href="#/seller" class="block bg-gradient-to-r from-amber-500 to-orange-500 text-white py-3 rounded-xl font-black">🏪 تست پنل فروشنده</a>'
+        + '<a href="#/seller" class="block bg-gradient-to-r from-amber-500 to-orange-500 text-white py-3 rounded-xl font-black">🏪 رفتن به پنل فروشنده</a>'
         + '<a href="#/" class="block border-2 border-purple-200 text-purple-700 py-3 rounded-xl font-bold">🛍️ ادامه خرید</a>'
         + '</div></div>';
     }
 
+    // ===== سفارش‌های خریدار =====
     function ordersView() {
       var orders = getOrders();
       var statuses = {
@@ -316,10 +379,84 @@
         + '</div>';
     }
 
-    function sellerView() {
-      var orders = getOrders();
-      var products = getProducts();
+    // ===== ورود فروشنده (انتخاب فروشگاه + رمز) =====
+    function sellerLoginView() {
       var shops = getShops();
+      var cards = shops.map(function(s) {
+        return '<button type="button" onclick="selectShopForLogin(\'' + s.id + '\')" '
+          + 'class="w-full text-right bg-white rounded-2xl border-2 border-purple-100 p-3 hover:border-purple-400 hover:shadow-md transition flex items-center gap-3">'
+          + '<div class="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0"><img src="' + s.cover + '" class="w-full h-full object-cover"></div>'
+          + '<div class="flex-1 min-w-0"><div class="font-black text-sm clamp-1">' + s.name + '</div>'
+          + '<div class="text-[11px] text-stone-500">' + (s.village ? '📍 ' + s.village : 'بابل') + ' • ' + productsOfShop(s.id).length + ' محصول</div></div>'
+          + '<span class="text-purple-600 text-xs font-bold">ورود ←</span>'
+          + '</button>';
+      }).join('');
+
+      return header()
+        + '<div class="max-w-md mx-auto px-4 py-8">'
+        + '<div class="text-center mb-6">'
+        + '<div class="text-5xl mb-2">🏪</div>'
+        + '<h1 class="text-xl font-black">ورود به پنل فروشنده</h1>'
+        + '<p class="text-xs text-stone-600 mt-1">فروشگاه خودت را انتخاب کن و رمز را وارد کن.</p>'
+        + '<div class="inline-block mt-3 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">رمز دمو برای همه فروشگاه‌ها: <span dir="ltr">1234</span></div>'
+        + '</div>'
+        + '<div class="space-y-2.5 mb-4">' + cards + '</div>'
+        + '<div id="pinBox" class="hidden bg-white rounded-2xl border-2 border-purple-200 p-4 space-y-3 animate-pop">'
+        + '<div class="text-sm font-black" id="pinShopName"></div>'
+        + '<input id="sellerPinInput" type="password" inputmode="numeric" placeholder="رمز ۴ رقمی (1234)" dir="ltr" '
+        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 text-center text-lg font-black tracking-widest">'
+        + '<div id="pinError" class="text-xs text-red-500 hidden">رمز اشتباه است!</div>'
+        + '<div class="flex gap-2">'
+        + '<button onclick="cancelLogin()" class="flex-1 border-2 border-stone-200 py-2.5 rounded-xl font-bold text-stone-600 text-sm">انصراف</button>'
+        + '<button onclick="confirmSellerLogin()" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">ورود به پنل</button>'
+        + '</div></div>'
+        + '</div>';
+    }
+
+    var loginTargetShopId = null;
+
+    window.selectShopForLogin = function(shopId) {
+      var shop = findShop(shopId);
+      if (!shop) return;
+      loginTargetShopId = shopId;
+      var box = document.getElementById('pinBox');
+      document.getElementById('pinShopName').textContent = 'ورود به: ' + shop.name;
+      document.getElementById('sellerPinInput').value = '';
+      document.getElementById('pinError').classList.add('hidden');
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(function(){ document.getElementById('sellerPinInput').focus(); }, 200);
+    };
+
+    window.cancelLogin = function() {
+      loginTargetShopId = null;
+      var box = document.getElementById('pinBox');
+      if (box) box.classList.add('hidden');
+    };
+
+    window.confirmSellerLogin = function() {
+      var shop = findShop(loginTargetShopId);
+      var pin = (document.getElementById('sellerPinInput').value || '').trim();
+      if (!shop) return;
+      if (pin !== (shop.pin || '1234')) {
+        document.getElementById('pinError').classList.remove('hidden');
+        return;
+      }
+      setSellerSession(shop.id);
+      render();
+    };
+
+    window.logoutSeller = function() {
+      if (!confirm('از پنل فروشنده خارج می‌شوی؟')) return;
+      setSellerSession(null);
+      location.hash = '#/seller';
+      render();
+    };
+
+    // ===== پنل اختصاصی هر فروشنده =====
+    function sellerPanelView(shop) {
+      var orders = ordersOfShop(shop.id);
+      var products = productsOfShop(shop.id);
       var totalSales = orders.filter(function(o){return o.status !== 'cancelled';}).reduce(function(s,o){ return s + o.total; }, 0);
       var pending = orders.filter(function(o){ return o.status === 'pending'; }).length;
 
@@ -328,7 +465,9 @@
           + '<div class="flex justify-between items-start gap-2">'
           + '<div><div class="font-black text-sm">' + o.productName + '</div>'
           + '<div class="text-xs text-stone-500">👤 ' + o.customerName + ' — <span dir="ltr">' + o.customerPhone + '</span></div>'
-          + '<div class="text-xs text-stone-500">📍 ' + o.customerAddress + '</div></div>'
+          + '<div class="text-xs text-stone-500">📍 ' + o.customerAddress + '</div>'
+          + (o.note ? '<div class="text-xs text-stone-500">📝 ' + o.note + '</div>' : '')
+          + '</div>'
           + '<div class="text-left flex-shrink-0"><div class="font-black text-purple-700 text-sm">' + priceTag(o.total) + '</div><div class="text-[10px] text-stone-400" dir="ltr">' + o.id + '</div></div>'
           + '</div>'
           + '<div class="flex items-center justify-between pt-2 border-t border-dashed border-stone-100">'
@@ -338,56 +477,83 @@
               return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + ({pending:'در انتظار', confirmed:'تأیید شده', shipped:'ارسال شده', delivered:'تحویل شده', cancelled:'لغو شده'}[s]) + '</option>';
             }).join('')
           + '</select></div></div>';
-      }).join('') : '<p class="text-xs text-stone-500 text-center py-6">هنوز سفارشی ثبت نشده. از صفحه اصلی یک سفارش تستی ثبت کن.</p>';
+      }).join('') : '<p class="text-xs text-stone-500 text-center py-6">هنوز سفارشی برای فروشگاه «' + shop.name + '» ثبت نشده.</p>';
 
       var productList = products.map(function(p) {
         return '<div class="flex items-center gap-2 bg-white rounded-xl border p-2">'
           + '<div class="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-stone-100"><img src="' + p.image + '" class="w-full h-full object-cover"></div>'
           + '<div class="flex-1 min-w-0"><div class="font-bold text-xs clamp-1">' + p.name + '</div><div class="text-[11px] text-purple-600 font-bold">' + priceTag(p.price) + '</div></div>'
-          + '<label class="cursor-pointer text-[11px] bg-purple-100 text-purple-700 font-bold px-2 py-1.5 rounded-lg">📷 عکس'
-          + '<input type="file" accept="image/*" class="hidden" onchange="changeProductImage(\'' + p.id + '\', this)"></label>'
+          + '<label class="relative overflow-hidden cursor-pointer text-[11px] bg-purple-100 text-purple-700 font-bold px-2 py-1.5 rounded-lg">📷 عکس'
+          + '<input type="file" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="changeProductImage(\'' + p.id + '\', this)"></label>'
           + '<button onclick="deleteProduct(\'' + p.id + '\')" class="text-[11px] text-red-500 px-1.5 py-1.5">حذف</button>'
           + '</div>';
       }).join('');
 
       return header()
         + '<div class="max-w-3xl mx-auto px-4 py-5 space-y-5">'
+
         + '<div class="bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500 text-white rounded-3xl p-5 shadow-lg">'
-        + '<div class="text-xs text-white/85">پنل فروشنده (دموی محلی)</div>'
-        + '<h1 class="text-xl font-black mt-1">مدیریت فروشگاه بابل</h1>'
+        + '<div class="flex justify-between items-start gap-2">'
+        + '<div>'
+        + '<div class="text-xs text-white/85">پنل اختصاصی فروشنده</div>'
+        + '<h1 class="text-xl font-black mt-1">' + shop.name + '</h1>'
+        + '<div class="text-xs text-white/90 mt-1">' + (shop.village ? '📍 ' + shop.village : '📍 بابل') + (shop.verified ? ' • ✅ تأییدشده' : '') + '</div>'
+        + '</div>'
+        + '<button onclick="logoutSeller()" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full text-xs font-bold">خروج</button>'
+        + '</div>'
         + '<div class="grid grid-cols-3 gap-2 mt-4 text-center">'
-        + '<div class="bg-white/20 rounded-xl p-2"><div class="text-lg font-black">' + fmt(orders.length) + '</div><div class="text-[10px]">کل سفارش‌ها</div></div>'
+        + '<div class="bg-white/20 rounded-xl p-2"><div class="text-lg font-black">' + fmt(orders.length) + '</div><div class="text-[10px]">سفارش این فروشگاه</div></div>'
         + '<div class="bg-white/20 rounded-xl p-2"><div class="text-lg font-black">' + fmt(pending) + '</div><div class="text-[10px]">در انتظار تأیید</div></div>'
         + '<div class="bg-white/20 rounded-xl p-2"><div class="text-sm font-black mt-1">' + fmt(totalSales) + '</div><div class="text-[10px]">فروش (تومان)</div></div>'
         + '</div></div>'
 
+        // ویرایش اطلاعات فروشگاه
         + '<section class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
-        + '<h2 class="font-black text-sm mb-3">📥 سفارش‌های دریافتی</h2>'
+        + '<details>'
+        + '<summary class="cursor-pointer font-black text-sm flex items-center justify-between">'
+        + '<span>⚙️ ویرایش اطلاعات فروشگاه</span><span class="text-xs text-purple-600">باز/بسته</span>'
+        + '</summary>'
+        + '<form id="editShopForm" class="mt-3 space-y-2.5">'
+        + '<input name="name" value="' + (shop.name || '') + '" required placeholder="نام فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
+        + '<div class="grid grid-cols-2 gap-2">'
+        + '<input name="village" value="' + (shop.village || '') + '" placeholder="روستا/محله" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
+        + '<input name="phone" value="' + (shop.phone || '') + '" placeholder="تلفن" dir="ltr" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '</div>'
+        + '<input name="whatsapp" value="' + (shop.whatsapp || '') + '" placeholder="واتساپ (98912...)" dir="ltr" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '<textarea name="description" rows="2" placeholder="توضیحات فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">' + (shop.description || '') + '</textarea>'
+        + '<input name="pin" value="' + (shop.pin || '1234') + '" maxlength="8" dir="ltr" placeholder="رمز ورود" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '<div class="bg-purple-50 border-2 border-dashed border-purple-200 rounded-xl p-2.5">'
+        + '<div class="text-[11px] font-bold text-purple-700 mb-1">🖼️ عکس کاور فروشگاه از گالری</div>'
+        + '<input type="file" id="shopCoverInput" accept="image/*" class="w-full text-xs bg-white rounded-lg p-1.5 border border-purple-200">'
+        + '<img id="shopCoverPreview" src="' + shop.cover + '" class="w-20 h-20 object-cover rounded-lg mt-2 mx-auto" alt="">'
+        + '</div>'
+        + '<button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">ذخیره اطلاعات فروشگاه</button>'
+        + '</form></details></section>'
+
+        + '<section class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
+        + '<h2 class="font-black text-sm mb-3">📥 سفارش‌های دریافتی این فروشگاه</h2>'
         + '<div class="space-y-3">' + orderCards + '</div>'
         + '</section>'
 
         + '<section class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
-        + '<h2 class="font-black text-sm mb-3">➕ افزودن محصول جدید (با عکس از گوشی)</h2>'
+        + '<h2 class="font-black text-sm mb-3">➕ افزودن محصول جدید برای «' + shop.name + '»</h2>'
         + '<form id="addProductForm" class="space-y-2.5">'
         + '<input name="name" required placeholder="نام محصول (مثلاً: ترشی هفت‌بیجار)" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<div class="grid grid-cols-2 gap-2">'
-        + '<select name="shopId" class="border-2 border-purple-100 rounded-xl px-2 py-2 text-xs">' + shops.map(function(s){ return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('') + '</select>'
-        + '<select name="categoryType" class="border-2 border-purple-100 rounded-xl px-2 py-2 text-xs"><option value="food">غذایی خانگی</option><option value="handicraft">صنایع دستی</option></select>'
-        + '</div>'
-        + '<div class="grid grid-cols-2 gap-2">'
         + '<input name="category" required placeholder="دسته (مثلاً ترشی و شور)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
-        + '<input name="price" required type="number" min="1000" placeholder="قیمت (تومان)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
+        + '<select name="categoryType" class="border-2 border-purple-100 rounded-xl px-2 py-2 text-xs"><option value="' + (shop.type === 'food' ? 'food' : 'handicraft') + '">' + (shop.type === 'food' ? 'غذایی خانگی' : 'صنایع دستی') + '</option><option value="' + (shop.type === 'food' ? 'handicraft' : 'food') + '">' + (shop.type === 'food' ? 'صنایع دستی' : 'غذایی خانگی') + '</option></select>'
         + '</div>'
         + '<div class="grid grid-cols-2 gap-2">'
+        + '<input name="price" required type="number" min="1000" placeholder="قیمت (تومان)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<input name="unit" required placeholder="واحد (مثلاً بسته ۵۰۰ گرمی)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
-        + '<input name="emoji" placeholder="ایموجی (مثل 🫙)" maxlength="4" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '</div>'
+        + '<input name="emoji" placeholder="ایموجی (مثل 🫙)" maxlength="4" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<textarea name="description" rows="2" placeholder="توضیح کوتاه محصول" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs"></textarea>'
         + '<textarea name="story" rows="2" placeholder="داستان محصول (مزیت بارفروش)" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs"></textarea>'
 
         + '<div class="bg-purple-50 border-2 border-dashed border-purple-200 rounded-2xl p-3 text-center">'
-        + '<div class="text-xs font-bold text-purple-700 mb-2">📸 عکس محصول را از گوشی انتخاب کن</div>'
-        + '<input type="file" id="productImageInput" accept="image/*" capture="environment" class="w-full text-xs">'
+        + '<div class="text-xs font-bold text-purple-700 mb-2">📸 انتخاب عکس از گالری یا دوربین</div>'
+        + '<input type="file" id="productImageInput" accept="image/*" class="w-full text-xs bg-white rounded-xl p-2 border border-purple-200">'
         + '<div id="productImagePreviewWrap" class="hidden mt-3">'
         + '<img id="productImagePreview" class="w-28 h-28 object-cover rounded-xl mx-auto shadow" alt="پیش‌نمایش">'
         + '<div class="text-[10px] text-stone-500 mt-1">پیش‌نمایش عکس</div>'
@@ -395,13 +561,13 @@
         + '<div class="text-[10px] text-stone-500 mt-1">اگر عکسی انتخاب نکنی، تصویر پیش‌فرض رنگی ساخته می‌شود.</div>'
         + '</div>'
 
-        + '<button type="submit" id="addProductBtn" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">افزودن به ویترین</button>'
+        + '<button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">افزودن به ویترین این فروشگاه</button>'
         + '</form></section>'
 
         + '<section class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
-        + '<h2 class="font-black text-sm mb-3">📦 محصولات فعلی (' + fmt(products.length) + ')</h2>'
-        + '<div class="text-[11px] text-stone-500 mb-2">روی «📷 عکس» بزن تا عکس هر محصول را با عکس واقعی گوشی عوض کنی.</div>'
-        + '<div class="space-y-2">' + productList + '</div>'
+        + '<h2 class="font-black text-sm mb-3">📦 محصولات این فروشگاه (' + fmt(products.length) + ')</h2>'
+        + '<div class="text-[11px] text-stone-500 mb-2">فقط محصولات فروشگاه خودت اینجاست. روی «📷 عکس» بزن تا عکس را عوض کنی.</div>'
+        + '<div class="space-y-2">' + (products.length ? productList : '<p class="text-xs text-stone-500 text-center py-4">هنوز محصولی نداری.</p>') + '</div>'
         + '</section>'
 
         + '<div class="text-center pb-6">'
@@ -409,29 +575,46 @@
         + '</div></div>';
     }
 
+    function sellerView() {
+      var seller = getCurrentSeller();
+      if (!seller) return sellerLoginView();
+      return sellerPanelView(seller);
+    }
+
+    // ===== عملیات فروشنده =====
     window.changeOrderStatus = function(id, status) {
+      var seller = getCurrentSeller();
+      if (!seller) return;
       var orders = getOrders();
-      var o = orders.find(function(x){ return x.id === id; });
+      var o = orders.find(function(x){ return x.id === id && x.shopId === seller.id; });
       if (o) { o.status = status; saveOrders(orders); render(); }
     };
 
     window.changeProductImage = async function(productId, input) {
+      var seller = getCurrentSeller();
+      if (!seller) return;
       if (!input.files || !input.files[0]) return;
       try {
-        var dataUrl = await compressImage(input.files[0], 800, 0.75);
+        var dataUrl = await compressImage(input.files[0], 700, 0.7);
         var list = getProducts();
-        var p = list.find(function(x){ return x.id === productId; });
-        if (!p) return;
+        var p = list.find(function(x){ return x.id === productId && x.shopId === seller.id; });
+        if (!p) { alert('این محصول متعلق به فروشگاه شما نیست.'); return; }
         p.image = dataUrl;
         if (saveProducts(list)) render();
+        input.value = '';
       } catch (err) {
         alert('خطا در تغییر عکس: ' + err.message);
       }
     };
 
     window.deleteProduct = function(id) {
+      var seller = getCurrentSeller();
+      if (!seller) return;
       if (!confirm('این محصول حذف شود؟')) return;
-      var list = getProducts().filter(function(p){ return p.id !== id; });
+      var list = getProducts().filter(function(p){
+        if (p.id === id && p.shopId !== seller.id) return true; // نمی‌تواند محصول دیگری را حذف کند
+        return p.id !== id;
+      });
       if (saveProducts(list)) render();
     };
 
@@ -440,71 +623,116 @@
       localStorage.removeItem(PRODUCTS_KEY);
       localStorage.removeItem(ORDERS_KEY);
       localStorage.removeItem(SHOPS_KEY);
+      localStorage.removeItem(SESSION_KEY);
       location.hash = '#/';
       render();
     };
 
-    function bindSellerForm() {
+    // ===== بایند فرم‌های پنل =====
+    function bindSellerForms(shop) {
+      // فرم افزودن محصول
       var form = document.getElementById('addProductForm');
-      if (!form) return;
+      if (form) {
+        var imageInput = document.getElementById('productImageInput');
+        var previewWrap = document.getElementById('productImagePreviewWrap');
+        var previewImg = document.getElementById('productImagePreview');
+        var selectedImageData = null;
 
-      var imageInput = document.getElementById('productImageInput');
-      var previewWrap = document.getElementById('productImagePreviewWrap');
-      var previewImg = document.getElementById('productImagePreview');
-      var selectedImageData = null;
+        if (imageInput) {
+          imageInput.addEventListener('change', async function() {
+            if (!imageInput.files || !imageInput.files[0]) {
+              selectedImageData = null;
+              previewWrap.classList.add('hidden');
+              return;
+            }
+            try {
+              selectedImageData = await compressImage(imageInput.files[0], 700, 0.7);
+              previewImg.src = selectedImageData;
+              previewWrap.classList.remove('hidden');
+            } catch (err) {
+              alert('عکس قابل استفاده نیست: ' + err.message);
+              selectedImageData = null;
+              previewWrap.classList.add('hidden');
+            }
+          });
+        }
 
-      if (imageInput) {
-        imageInput.addEventListener('change', async function() {
-          if (!imageInput.files || !imageInput.files[0]) {
-            selectedImageData = null;
-            previewWrap.classList.add('hidden');
-            return;
-          }
-          try {
-            selectedImageData = await compressImage(imageInput.files[0], 800, 0.75);
-            previewImg.src = selectedImageData;
-            previewWrap.classList.remove('hidden');
-          } catch (err) {
-            alert('عکس قابل استفاده نیست: ' + err.message);
-            selectedImageData = null;
-            previewWrap.classList.add('hidden');
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          var current = getCurrentSeller();
+          if (!current) return;
+          var fd = new FormData(form);
+          var name = fd.get('name').trim();
+          var slug = 'p-' + Date.now();
+          var emoji = (fd.get('emoji') || '🛍️').trim() || '🛍️';
+          var type = fd.get('categoryType');
+          var c1 = type === 'handicraft' ? '#8B5CF6' : '#EC4899';
+          var c2 = type === 'handicraft' ? '#6D28D9' : '#BE185D';
+          var list = getProducts();
+          list.unshift({
+            id: slug, shopId: current.id, // فقط برای فروشگاه خودش
+            name: name, slug: slug,
+            category: fd.get('category').trim(), categoryType: type,
+            price: parseInt(fd.get('price')) || 0,
+            unit: fd.get('unit').trim(),
+            emoji: emoji,
+            image: selectedImageData || img(emoji + ' ' + name, c1, c2),
+            description: (fd.get('description') || '').trim() || 'محصول دست‌ساز بابل',
+            story: (fd.get('story') || '').trim(),
+            attributes: {}
+          });
+          if (saveProducts(list)) {
+            alert('محصول به ویترین «' + current.name + '» اضافه شد! ✅');
+            render();
           }
         });
       }
 
-      form.addEventListener('submit', function(e) {
-        e.preventDefault();
-        var fd = new FormData(form);
-        var name = fd.get('name').trim();
-        var slug = 'p-' + Date.now();
-        var emoji = (fd.get('emoji') || '🛍️').trim() || '🛍️';
-        var type = fd.get('categoryType');
-        var c1 = type === 'handicraft' ? '#8B5CF6' : '#EC4899';
-        var c2 = type === 'handicraft' ? '#6D28D9' : '#BE185D';
-        var list = getProducts();
-        list.unshift({
-          id: slug, shopId: fd.get('shopId'),
-          name: name, slug: slug,
-          category: fd.get('category').trim(), categoryType: type,
-          price: parseInt(fd.get('price')) || 0,
-          unit: fd.get('unit').trim(),
-          emoji: emoji,
-          image: selectedImageData || img(emoji + ' ' + name, c1, c2),
-          description: (fd.get('description') || '').trim() || 'محصول دست‌ساز بابل',
-          story: (fd.get('story') || '').trim(),
-          attributes: {}
-        });
-        if (saveProducts(list)) {
-          alert('محصول با موفقیت به ویترین اضافه شد! ✅');
-          render();
+      // فرم ویرایش اطلاعات فروشگاه
+      var editForm = document.getElementById('editShopForm');
+      if (editForm) {
+        var coverInput = document.getElementById('shopCoverInput');
+        var coverPreview = document.getElementById('shopCoverPreview');
+        var newCoverData = null;
+        if (coverInput) {
+          coverInput.addEventListener('change', async function() {
+            if (!coverInput.files || !coverInput.files[0]) return;
+            try {
+              newCoverData = await compressImage(coverInput.files[0], 900, 0.72);
+              coverPreview.src = newCoverData;
+            } catch (err) {
+              alert('خطا در انتخاب عکس کاور: ' + err.message);
+            }
+          });
         }
-      });
+        editForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          var current = getCurrentSeller();
+          if (!current) return;
+          var fd = new FormData(editForm);
+          var shops = getShops();
+          var s = shops.find(function(x){ return x.id === current.id; });
+          if (!s) return;
+          s.name = (fd.get('name') || '').trim() || s.name;
+          s.village = (fd.get('village') || '').trim();
+          s.phone = (fd.get('phone') || '').trim();
+          s.whatsapp = (fd.get('whatsapp') || '').trim();
+          s.description = (fd.get('description') || '').trim();
+          s.pin = (fd.get('pin') || '1234').trim() || '1234';
+          if (newCoverData) s.cover = newCoverData;
+          if (saveShops(shops)) {
+            alert('اطلاعات فروشگاه ذخیره شد! ✅');
+            render();
+          }
+        });
+      }
     }
 
     function notFoundView() {
       return header() + '<div class="max-w-md mx-auto text-center py-16"><div class="text-5xl mb-3">😕</div><p class="text-stone-600 text-sm mb-4">پیدا نشد.</p><a href="#/" class="inline-block bg-purple-600 text-white px-5 py-2 rounded-xl font-bold text-sm">بازگشت</a></div>';
     }
 
+    // ===== روتر =====
     function render() {
       var hash = window.location.hash || '#/';
       var app = document.getElementById('app');
@@ -518,7 +746,10 @@
       else html = notFoundView();
 
       app.innerHTML = html;
-      if (hash === '#/seller') bindSellerForm();
+      if (hash === '#/seller') {
+        var current = getCurrentSeller();
+        if (current) bindSellerForms(current);
+      }
       window.scrollTo(0, 0);
     }
 
