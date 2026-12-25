@@ -19,6 +19,13 @@
   <div id="modal-root"></div>
 
   <script>
+    // ===== کمکی امن برای متن =====
+    function esc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     // ===== تصویر SVG پیش‌فرض =====
     function img(text, c1, c2) {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">'
@@ -32,7 +39,7 @@
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    // ===== فشرده‌سازی عکس از گالری/دوربین =====
+    // ===== فشرده‌سازی عکس =====
     function compressImage(file, maxSize, quality) {
       return new Promise(function(resolve, reject) {
         if (!file) return resolve(null);
@@ -62,21 +69,21 @@
     var defaultShops = [
       {
         id: 's1', name: 'کارگاه حصیربافی درزیکلا', slug: 'hasir-derzikola',
-        type: 'handicraft', village: 'درزیکلا', verified: true, pin: '1234',
+        type: 'handicraft', village: 'درزیکلا', verified: true,
         phone: '09111111111', whatsapp: '989111111111',
         description: 'محصولات دست‌باف از الیاف طبیعی گندم، تولید روستای ملی حصیر درزیکلا بابل.',
         cover: img('حصیربافی درزیکلا', '#F59E0B', '#B45309')
       },
       {
         id: 's2', name: 'سوغات خانگی بابل', slug: 'soghat-babol',
-        type: 'food', village: 'بابل', verified: true, pin: '1234',
+        type: 'food', village: 'بابل', verified: true,
         phone: '09122222222', whatsapp: '989122222222',
         description: 'ترشی، مربا، شیرینی و محصولات غذایی خانگی با مواد اولیه محلی.',
         cover: img('سوغات خانگی بابل', '#EC4899', '#BE185D')
       },
       {
         id: 's3', name: 'کارگاه مونجوق‌دوزی مریم', slug: 'monjogh-maryam',
-        type: 'handicraft', village: 'بابل', verified: true, pin: '1234',
+        type: 'handicraft', village: 'بابل', verified: true,
         phone: '09133333333', whatsapp: '989133333333',
         description: 'مونجوق‌دوزی و ملیله‌کاری دست‌ساز با طرح‌های سنتی مازندران.',
         cover: img('مونجوق‌دوزی مریم', '#8B5CF6', '#6D28D9')
@@ -92,20 +99,16 @@
       { id: 'p6', shopId: 's2', name: 'لواشک آلوچه خانگی', slug: 'lavashak-aluche', category: 'لواشک و آلوچه', categoryType: 'food', price: 95000, unit: 'بسته ۲۰۰ گرمی', emoji: '🍇', image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'), description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.', story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.', attributes: { weight: '۲۰۰ گرم', shelfLife: '۱۸۰ روز' } }
     ];
 
-    var SHOPS_KEY = 'bf_shops_v5';
-    var PRODUCTS_KEY = 'bf_products_v5';
-    var ORDERS_KEY = 'bf_orders_v5';
-    var SESSION_KEY = 'bf_seller_session_v5';
+    var SHOPS_KEY = 'bf_shops_v6';
+    var PRODUCTS_KEY = 'bf_products_v6';
+    var ORDERS_KEY = 'bf_orders_v6';
+    var SESSION_KEY = 'bf_seller_session_v6';
 
-    // ===== توابع ذخیره‌سازی =====
+    // ===== ذخیره‌سازی =====
     function getShops() {
       try {
         var d = JSON.parse(localStorage.getItem(SHOPS_KEY));
-        if (d && d.length) {
-          // اطمینان از وجود pin برای فروشگاه‌های قدیمی
-          d.forEach(function(s){ if (!s.pin) s.pin = '1234'; });
-          return d;
-        }
+        if (d && d.length) return d;
         return JSON.parse(JSON.stringify(defaultShops));
       } catch (e) { return JSON.parse(JSON.stringify(defaultShops)); }
     }
@@ -143,6 +146,14 @@
       return getShops().find(function(s){ return s.id === id; }) || null;
     }
 
+    // ===== نرمال‌سازی شماره موبایل =====
+    function normalizePhone(v) {
+      var d = String(v || '').replace(/[^0-9]/g, '');
+      if (d.indexOf('989') === 0) d = '0' + d.slice(2);
+      if (d.indexOf('09') !== 0 && d.length === 10) d = '0' + d;
+      return d;
+    }
+
     // ===== کمکی =====
     function fmt(n) { return Number(n).toLocaleString('fa-IR'); }
     function priceTag(n) { return fmt(n) + ' تومان'; }
@@ -151,7 +162,6 @@
     function findProduct(slug) { return getProducts().find(function(p) { return p.slug === slug; }); }
     function productsOfShop(id) { return getProducts().filter(function(p) { return p.shopId === id; }); }
     function ordersOfShop(id) { return getOrders().filter(function(o) { return o.shopId === id; }); }
-
     function categoryStyle(type) {
       return type === 'handicraft'
         ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
@@ -188,13 +198,13 @@
       var shop = findShop(p.shopId) || { name: 'فروشگاه بابل', village: '' };
       return '<a href="#/product/' + p.slug + '" class="group block rounded-2xl border-2 border-white bg-white overflow-hidden shadow-sm hover:shadow-2xl hover:border-purple-300 hover:-translate-y-1 transition-all duration-200">'
         + '<div class="aspect-square bg-gradient-to-br from-purple-50 to-pink-50 overflow-hidden">'
-        + '<img src="' + p.image + '" alt="' + p.name + '" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">'
+        + '<img src="' + p.image + '" alt="' + esc(p.name) + '" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">'
         + '</div>'
         + '<div class="p-3 space-y-1.5">'
-        + '<span class="inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ' + categoryStyle(p.categoryType) + '">' + p.category + '</span>'
-        + '<h3 class="font-bold text-sm clamp-2 leading-6">' + p.name + '</h3>'
+        + '<span class="inline-block text-[10px] px-2 py-0.5 rounded-full font-bold ' + categoryStyle(p.categoryType) + '">' + esc(p.category) + '</span>'
+        + '<h3 class="font-bold text-sm clamp-2 leading-6">' + esc(p.name) + '</h3>'
         + '<div class="text-sm font-extrabold text-purple-600">' + priceTag(p.price) + '</div>'
-        + '<div class="text-[11px] text-stone-500 clamp-1">🏪 ' + shop.name + '</div>'
+        + '<div class="text-[11px] text-stone-500 clamp-1">🏪 ' + esc(shop.name) + '</div>'
         + '</div></a>';
     }
 
@@ -231,25 +241,25 @@
       var a = p.attributes || {};
       var labels = { material:'متریال', dimensions:'ابعاد', artisan:'هنرمند', productionDays:'زمان ساخت', weight:'وزن', shelfLife:'مهلت مصرف', storage:'نگهداری', ingredients:'مواد اولیه' };
       var attrRows = Object.keys(a).filter(function(k) { return a[k]; }).map(function(k) {
-        return '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100 last:border-0"><span class="text-stone-500 text-xs">' + (labels[k] || k) + '</span><span class="font-bold text-xs">' + a[k] + '</span></div>';
+        return '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100 last:border-0"><span class="text-stone-500 text-xs">' + (labels[k] || k) + '</span><span class="font-bold text-xs">' + esc(a[k]) + '</span></div>';
       }).join('');
       return header()
         + '<div class="max-w-4xl mx-auto px-4 py-5">'
         + '<a href="#/" class="text-sm text-purple-600 font-bold">← بازگشت</a>'
         + '<div class="grid md:grid-cols-2 gap-6 mt-4">'
         + '<div class="aspect-square bg-gradient-to-br from-purple-100 to-pink-100 rounded-3xl overflow-hidden shadow-lg border-4 border-white">'
-        + '<img src="' + p.image + '" alt="' + p.name + '" class="w-full h-full object-cover"></div>'
+        + '<img src="' + p.image + '" alt="' + esc(p.name) + '" class="w-full h-full object-cover"></div>'
         + '<div class="space-y-4">'
         + '<div class="flex gap-2 flex-wrap">'
-        + '<span class="px-3 py-1 rounded-full ' + categoryStyle(p.categoryType) + ' text-xs font-bold">' + p.category + '</span>'
+        + '<span class="px-3 py-1 rounded-full ' + categoryStyle(p.categoryType) + ' text-xs font-bold">' + esc(p.category) + '</span>'
         + (shop.verified ? '<span class="px-3 py-1 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold">✓ تأییدشده بابل</span>' : '')
         + '</div>'
-        + '<h1 class="text-2xl font-black">' + p.name + '</h1>'
-        + '<div class="text-2xl font-black text-purple-600">' + priceTag(p.price) + ' <span class="text-xs text-stone-500 font-normal">/ ' + p.unit + '</span></div>'
-        + '<p class="text-stone-700 text-sm leading-relaxed">' + p.description + '</p>'
-        + (p.story ? '<div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-4"><h3 class="font-black text-sm mb-1">📖 داستان این محصول</h3><p class="text-xs text-stone-700 leading-relaxed">' + p.story + '</p></div>' : '')
+        + '<h1 class="text-2xl font-black">' + esc(p.name) + '</h1>'
+        + '<div class="text-2xl font-black text-purple-600">' + priceTag(p.price) + ' <span class="text-xs text-stone-500 font-normal">/ ' + esc(p.unit) + '</span></div>'
+        + '<p class="text-stone-700 text-sm leading-relaxed">' + esc(p.description) + '</p>'
+        + (p.story ? '<div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-4"><h3 class="font-black text-sm mb-1">📖 داستان این محصول</h3><p class="text-xs text-stone-700 leading-relaxed">' + esc(p.story) + '</p></div>' : '')
         + '<div class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
-        + '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100"><span class="text-stone-500 text-xs">فروشنده</span><a href="#/shop/' + shop.slug + '" class="text-purple-600 font-bold text-xs">' + shop.name + '</a></div>'
+        + '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100"><span class="text-stone-500 text-xs">فروشنده</span><a href="#/shop/' + shop.slug + '" class="text-purple-600 font-bold text-xs">' + esc(shop.name) + '</a></div>'
         + attrRows + '</div>'
         + '<button onclick="openOrderModal(\'' + p.slug + '\')" class="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 text-white py-4 rounded-2xl font-black text-lg shadow-xl">🛒 ثبت سفارش</button>'
         + '</div></div></div>';
@@ -264,33 +274,56 @@
         + '<div class="max-w-6xl mx-auto px-4 py-5">'
         + '<a href="#/" class="text-sm text-purple-600 font-bold">← بازگشت</a>'
         + '<div class="rounded-3xl overflow-hidden my-4 aspect-[3/1] shadow-lg border-4 border-white"><img src="' + shop.cover + '" class="w-full h-full object-cover"></div>'
-        + '<h1 class="text-2xl font-black">' + shop.name + '</h1>'
-        + '<p class="text-stone-700 text-sm mt-2">' + shop.description + '</p>'
+        + '<h1 class="text-2xl font-black">' + esc(shop.name) + '</h1>'
+        + '<p class="text-stone-700 text-sm mt-2">' + esc(shop.description) + '</p>'
         + '<h2 class="text-lg font-black mt-6 mb-3">محصولات (' + fmt(list.length) + ')</h2>'
         + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' + list.map(productCard).join('') + '</div></div>';
     }
 
+    // ===== نقشه OSM =====
+    function osmEmbedUrl(lat, lng) {
+      var d = 0.004;
+      var bbox = (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d);
+      return 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat + '%2C' + lng;
+    }
+
     // ===== مودال ثبت سفارش =====
     var modalRoot = document.getElementById('modal-root');
+    var modalOrderLatLng = null;
 
     window.openOrderModal = function(slug) {
       var p = findProduct(slug);
       var shop = findShop(p.shopId);
+      modalOrderLatLng = null;
+
       modalRoot.innerHTML = '<div class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">'
         + '<div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>'
-        + '<div class="relative w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden animate-pop max-h-[90vh] overflow-y-auto">'
+        + '<div class="relative w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden animate-pop max-h-[92vh] overflow-y-auto">'
         + '<div class="bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 p-4 text-white flex items-center gap-3">'
         + '<button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/20 font-bold">×</button>'
-        + '<div><div class="text-xs">ثبت سفارش</div><div class="font-black">' + p.name + '</div><div class="text-xs font-bold">' + priceTag(p.price) + '</div></div>'
+        + '<div><div class="text-xs">ثبت سفارش</div><div class="font-black">' + esc(p.name) + '</div><div class="text-xs font-bold">' + priceTag(p.price) + '</div></div>'
         + '</div>'
         + '<form id="orderForm" class="p-4 space-y-3">'
         + '<div><label class="text-xs font-bold block mb-1">نام و نام خانوادگی *</label><input name="customerName" required class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm"></div>'
         + '<div><label class="text-xs font-bold block mb-1">شماره تماس *</label><input name="customerPhone" required type="tel" pattern="[0-9]{11}" dir="ltr" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm text-right"></div>'
-        + '<div><label class="text-xs font-bold block mb-1">آدرس در بابل *</label><textarea name="customerAddress" required rows="2" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm resize-none"></textarea></div>'
+        + '<div><label class="text-xs font-bold block mb-1">آدرس در بابل / نشانه *</label><textarea name="customerAddress" required rows="2" placeholder="مثلاً: بابل، خیابان کشاورز، کوچه سوم، پلاک ۱۲" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm resize-none"></textarea></div>'
+
+        + '<div class="bg-purple-50 border-2 border-dashed border-purple-200 rounded-2xl p-3">'
+        + '<div class="text-xs font-bold text-purple-700 mb-2">📍 موقعیت مکانی برای راحتی پیک (اختیاری)</div>'
+        + '<button type="button" onclick="captureOrderLocation()" id="getLocBtn" class="w-full bg-white border-2 border-purple-300 text-purple-700 py-2 rounded-xl font-bold text-xs hover:bg-purple-100">📍 دریافت موقعیت GPS من</button>'
+        + '<div id="locStatus" class="text-[11px] text-stone-500 mt-1.5 text-center">هنوز موقعیتی ثبت نشده</div>'
+        + '<div id="locPreviewWrap" class="hidden mt-2">'
+        + '<div id="locCoords" class="text-[11px] font-bold text-purple-700 text-center mb-1" dir="ltr"></div>'
+        + '<iframe id="locMap" class="w-full h-36 rounded-xl border border-purple-200" loading="lazy"></iframe>'
+        + '</div></div>'
+
         + '<div class="grid grid-cols-2 gap-2">'
         + '<div><label class="text-xs font-bold block mb-1">تعداد</label><input name="quantity" type="number" min="1" value="1" required class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm text-center font-bold"></div>'
         + '<div><label class="text-xs font-bold block mb-1">جمع کل</label><div id="orderTotal" class="w-full bg-purple-50 border-2 border-purple-100 rounded-xl px-3 py-2 font-black text-purple-700 text-center text-sm">' + priceTag(p.price) + '</div></div>'
         + '</div>'
+
+        + '<div><label class="text-xs font-bold block mb-1">توضیحات سفارش (اختیاری)</label><textarea name="note" rows="1" placeholder="مثلاً: زنگ بزنید قبل از ارسال" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-sm resize-none"></textarea></div>'
+
         + '<div class="flex gap-2 pt-2">'
         + '<button type="button" onclick="closeModal()" class="flex-1 border-2 border-stone-200 py-2.5 rounded-xl font-bold text-stone-600 text-sm">انصراف</button>'
         + '<button type="submit" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">✅ ثبت سفارش</button>'
@@ -317,6 +350,9 @@
           customerName: fd.get('customerName').trim(),
           customerPhone: fd.get('customerPhone').trim(),
           customerAddress: fd.get('customerAddress').trim(),
+          note: (fd.get('note') || '').trim(),
+          lat: modalOrderLatLng ? modalOrderLatLng.lat : null,
+          lng: modalOrderLatLng ? modalOrderLatLng.lng : null,
           quantity: q, total: p.price * q, status: 'pending'
         });
         if (saveOrders(orders)) {
@@ -325,7 +361,50 @@
         }
       });
     };
-    window.closeModal = function() { modalRoot.innerHTML = ''; };
+
+    window.captureOrderLocation = function() {
+      var statusEl = document.getElementById('locStatus');
+      var btn = document.getElementById('getLocBtn');
+      if (!navigator.geolocation) {
+        statusEl.textContent = 'مرورگر شما از موقعیت‌یابی پشتیبانی نمی‌کند.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ در حال دریافت موقعیت...';
+      statusEl.textContent = 'لطفاً اجازه دسترسی به موقعیت را تأیید کنید...';
+
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          var lat = Number(pos.coords.latitude.toFixed(6));
+          var lng = Number(pos.coords.longitude.toFixed(6));
+          modalOrderLatLng = { lat: lat, lng: lng };
+          statusEl.textContent = '✅ موقعیت ثبت شد';
+          statusEl.className = 'text-[11px] text-emerald-600 font-bold mt-1.5 text-center';
+          btn.disabled = false;
+          btn.textContent = '🔄 به‌روزرسانی موقعیت GPS';
+          var wrap = document.getElementById('locPreviewWrap');
+          wrap.classList.remove('hidden');
+          document.getElementById('locCoords').textContent = lat + ' , ' + lng;
+          document.getElementById('locMap').src = osmEmbedUrl(lat, lng);
+        },
+        function(err) {
+          btn.disabled = false;
+          btn.textContent = '📍 دریافت موقعیت GPS من';
+          statusEl.className = 'text-[11px] text-red-500 mt-1.5 text-center';
+          var msg = 'خطا در دریافت موقعیت';
+          if (err.code === 1) msg = 'اجازه دسترسی به موقعیت داده نشد.';
+          else if (err.code === 2) msg = 'موقعیت در دسترس نیست. GPS روشن است؟';
+          else if (err.code === 3) msg = 'زمان دریافت موقعیت تمام شد.';
+          statusEl.textContent = msg;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      );
+    };
+
+    window.closeModal = function() {
+      modalRoot.innerHTML = '';
+      modalOrderLatLng = null;
+    };
 
     // ===== موفقیت سفارش =====
     function orderSuccessView(orderId) {
@@ -335,12 +414,13 @@
         + '<div class="max-w-md mx-auto px-4 py-10 text-center">'
         + '<div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-4xl shadow-xl animate-pop">✅</div>'
         + '<h1 class="text-xl font-black mt-4 mb-1">سفارش شما ثبت شد!</h1>'
-        + '<p class="text-stone-600 text-xs mb-5">فروشنده‌ی «' + order.shopName + '» سفارش را در پنل خودش می‌بیند.</p>'
+        + '<p class="text-stone-600 text-xs mb-5">فروشنده‌ی «' + esc(order.shopName) + '» سفارش را در پنل خودش می‌بیند.</p>'
         + '<div class="bg-white rounded-2xl border-2 border-purple-200 p-4 text-right text-sm space-y-2 mb-5">'
         + '<div class="flex justify-between"><span>کد پیگیری:</span><span class="font-black text-purple-700" dir="ltr">' + order.id + '</span></div>'
-        + '<div class="flex justify-between"><span>محصول:</span><span class="font-bold">' + order.productName + '</span></div>'
-        + '<div class="flex justify-between"><span>فروشنده:</span><span class="font-bold">' + order.shopName + '</span></div>'
+        + '<div class="flex justify-between"><span>محصول:</span><span class="font-bold">' + esc(order.productName) + '</span></div>'
+        + '<div class="flex justify-between"><span>فروشنده:</span><span class="font-bold">' + esc(order.shopName) + '</span></div>'
         + '<div class="flex justify-between"><span>جمع:</span><span class="font-black text-purple-700">' + priceTag(order.total) + '</span></div>'
+        + (order.lat ? '<div class="flex justify-between text-xs text-emerald-700"><span>موقعیت GPS:</span><span>ثبت شد ✅</span></div>' : '')
         + '</div>'
         + '<div class="space-y-2">'
         + '<a href="#/seller" class="block bg-gradient-to-r from-amber-500 to-orange-500 text-white py-3 rounded-xl font-black">🏪 رفتن به پنل فروشنده</a>'
@@ -364,11 +444,12 @@
           + '<div class="flex gap-3">'
           + '<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0"><img src="' + o.productImage + '" class="w-full h-full object-cover"></div>'
           + '<div class="flex-1 min-w-0">'
-          + '<div class="flex justify-between gap-2"><div class="font-black text-sm clamp-1">' + o.productName + '</div>'
+          + '<div class="flex justify-between gap-2"><div class="font-black text-sm clamp-1">' + esc(o.productName) + '</div>'
           + '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r ' + st.color + ' text-white whitespace-nowrap">' + st.emoji + ' ' + st.label + '</span></div>'
-          + '<div class="text-xs text-stone-500">🏪 ' + o.shopName + '</div>'
+          + '<div class="text-xs text-stone-500">🏪 ' + esc(o.shopName) + '</div>'
           + '<div class="flex justify-between mt-1"><span class="text-xs text-stone-500">' + fmt(o.quantity) + ' × ' + priceTag(o.productPrice) + '</span><span class="font-black text-purple-700 text-sm">' + priceTag(o.total) + '</span></div>'
           + '</div></div>'
+          + (o.lat ? '<div class="mt-2 text-[11px] text-emerald-700">📍 موقعیت مکانی ارسال ثبت شده است</div>' : '')
           + '<div class="mt-2 pt-2 border-t border-dashed border-purple-100 flex justify-between text-[11px] text-stone-500"><span dir="ltr">' + o.id + '</span><span>' + new Date(o.createdAt).toLocaleDateString('fa-IR') + '</span></div>'
           + '</div>';
       }).join('');
@@ -379,70 +460,93 @@
         + '</div>';
     }
 
-    // ===== ورود فروشنده (انتخاب فروشگاه + رمز) =====
+    // ===== ورود فروشنده با OTP پیامکی شبیه‌سازی‌شده =====
+    var otpState = { phone: null, code: null, shopId: null };
+
     function sellerLoginView() {
       var shops = getShops();
-      var cards = shops.map(function(s) {
-        return '<button type="button" onclick="selectShopForLogin(\'' + s.id + '\')" '
-          + 'class="w-full text-right bg-white rounded-2xl border-2 border-purple-100 p-3 hover:border-purple-400 hover:shadow-md transition flex items-center gap-3">'
-          + '<div class="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0"><img src="' + s.cover + '" class="w-full h-full object-cover"></div>'
-          + '<div class="flex-1 min-w-0"><div class="font-black text-sm clamp-1">' + s.name + '</div>'
-          + '<div class="text-[11px] text-stone-500">' + (s.village ? '📍 ' + s.village : 'بابل') + ' • ' + productsOfShop(s.id).length + ' محصول</div></div>'
-          + '<span class="text-purple-600 text-xs font-bold">ورود ←</span>'
-          + '</button>';
-      }).join('');
+      var demoPhones = shops.map(function(s) { return normalizePhone(s.phone); }).filter(Boolean);
+      var demoHint = demoPhones.map(function(ph) {
+        return '<button type="button" onclick="fillDemoPhone(\'' + ph + '\')" class="px-2 py-1 bg-white border border-purple-200 rounded-lg text-[11px] font-bold text-purple-700" dir="ltr">' + ph + '</button>';
+      }).join(' ');
 
       return header()
         + '<div class="max-w-md mx-auto px-4 py-8">'
         + '<div class="text-center mb-6">'
         + '<div class="text-5xl mb-2">🏪</div>'
-        + '<h1 class="text-xl font-black">ورود به پنل فروشنده</h1>'
-        + '<p class="text-xs text-stone-600 mt-1">فروشگاه خودت را انتخاب کن و رمز را وارد کن.</p>'
-        + '<div class="inline-block mt-3 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">رمز دمو برای همه فروشگاه‌ها: <span dir="ltr">1234</span></div>'
+        + '<h1 class="text-xl font-black">ورود فروشنده با پیامک</h1>'
+        + '<p class="text-xs text-stone-600 mt-1">شماره موبایل خود را وارد کنید تا کد تأیید ارسال شود.</p>'
         + '</div>'
-        + '<div class="space-y-2.5 mb-4">' + cards + '</div>'
-        + '<div id="pinBox" class="hidden bg-white rounded-2xl border-2 border-purple-200 p-4 space-y-3 animate-pop">'
-        + '<div class="text-sm font-black" id="pinShopName"></div>'
-        + '<input id="sellerPinInput" type="password" inputmode="numeric" placeholder="رمز ۴ رقمی (1234)" dir="ltr" '
-        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 text-center text-lg font-black tracking-widest">'
-        + '<div id="pinError" class="text-xs text-red-500 hidden">رمز اشتباه است!</div>'
-        + '<div class="flex gap-2">'
-        + '<button onclick="cancelLogin()" class="flex-1 border-2 border-stone-200 py-2.5 rounded-xl font-bold text-stone-600 text-sm">انصراف</button>'
-        + '<button onclick="confirmSellerLogin()" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-2.5 rounded-xl font-black text-sm">ورود به پنل</button>'
-        + '</div></div>'
+
+        + '<div class="bg-white rounded-2xl border-2 border-purple-100 p-4 space-y-3">'
+        + '<div>'
+        + '<label class="text-xs font-bold block mb-1">شماره موبایل فروشنده</label>'
+        + '<input id="loginPhone" type="tel" dir="ltr" placeholder="09111111111" maxlength="11" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 text-center text-base font-bold tracking-wider">'
+        + '</div>'
+
+        + '<button type="button" id="sendOtpBtn" onclick="sendOtp()" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl font-black text-sm">📩 دریافت کد تأیید</button>'
+
+        + '<div id="otpDemoBox" class="hidden bg-amber-50 border-2 border-amber-200 rounded-xl p-3 text-center">'
+        + '<div class="text-[11px] text-amber-800 font-bold">کد پیامکی شبیه‌سازی‌شده (دمو)</div>'
+        + '<div id="otpDemoCode" class="text-2xl font-black text-amber-900 tracking-widest my-1" dir="ltr"></div>'
+        + '<div class="text-[10px] text-stone-500">در نسخه‌ی واقعی این کد از طریق پنل پیامکی به گوشی شما ارسال می‌شود.</div>'
+        + '</div>'
+
+        + '<div id="otpVerifyBox" class="hidden space-y-2">'
+        + '<label class="text-xs font-bold block">کد تأیید را وارد کنید</label>'
+        + '<input id="loginOtp" type="tel" inputmode="numeric" dir="ltr" maxlength="6" placeholder="کد ۶ رقمی" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 text-center text-lg font-black tracking-widest">'
+        + '<div id="otpError" class="text-xs text-red-500 hidden text-center">کد وارد شده اشتباه است!</div>'
+        + '<button type="button" onclick="verifyOtp()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3 rounded-xl font-black text-sm">✅ ورود به پنل فروشنده</button>'
+        + '</div>'
+
+        + '<div class="pt-2 border-t border-dashed border-purple-100">'
+        + '<div class="text-[11px] text-stone-500 mb-1.5">شماره‌های دمو (برای تست):</div>'
+        + '<div class="flex flex-wrap gap-1.5">' + demoHint + '</div>'
+        + '</div>'
+        + '</div>'
         + '</div>';
     }
 
-    var loginTargetShopId = null;
-
-    window.selectShopForLogin = function(shopId) {
-      var shop = findShop(shopId);
-      if (!shop) return;
-      loginTargetShopId = shopId;
-      var box = document.getElementById('pinBox');
-      document.getElementById('pinShopName').textContent = 'ورود به: ' + shop.name;
-      document.getElementById('sellerPinInput').value = '';
-      document.getElementById('pinError').classList.add('hidden');
-      box.classList.remove('hidden');
-      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(function(){ document.getElementById('sellerPinInput').focus(); }, 200);
+    window.fillDemoPhone = function(ph) {
+      var el = document.getElementById('loginPhone');
+      if (el) el.value = ph;
     };
 
-    window.cancelLogin = function() {
-      loginTargetShopId = null;
-      var box = document.getElementById('pinBox');
-      if (box) box.classList.add('hidden');
-    };
-
-    window.confirmSellerLogin = function() {
-      var shop = findShop(loginTargetShopId);
-      var pin = (document.getElementById('sellerPinInput').value || '').trim();
-      if (!shop) return;
-      if (pin !== (shop.pin || '1234')) {
-        document.getElementById('pinError').classList.remove('hidden');
+    window.sendOtp = function() {
+      var phoneInput = document.getElementById('loginPhone');
+      var raw = phoneInput ? phoneInput.value : '';
+      var phone = normalizePhone(raw);
+      if (!/^09\d{9}$/.test(phone)) {
+        alert('شماره موبایل معتبر نیست. نمونه: 09111111111');
         return;
       }
-      setSellerSession(shop.id);
+      var shop = getShops().find(function(s) { return normalizePhone(s.phone) === phone; });
+      if (!shop) {
+        alert('این شماره به عنوان فروشنده ثبت نشده است. لطفاً از شماره‌های دمو استفاده کنید.');
+        return;
+      }
+
+      // تولید کد ۶ رقمی شبیه‌سازی‌شده
+      var code = String(Math.floor(100000 + Math.random() * 900000));
+      otpState = { phone: phone, code: code, shopId: shop.id };
+
+      document.getElementById('otpDemoBox').classList.remove('hidden');
+      document.getElementById('otpDemoCode').textContent = code;
+      document.getElementById('otpVerifyBox').classList.remove('hidden');
+      document.getElementById('otpError').classList.add('hidden');
+      document.getElementById('loginOtp').value = '';
+      document.getElementById('sendOtpBtn').textContent = '🔄 ارسال مجدد کد';
+      document.getElementById('loginOtp').focus();
+    };
+
+    window.verifyOtp = function() {
+      var entered = (document.getElementById('loginOtp').value || '').trim();
+      if (!otpState.code || entered !== otpState.code) {
+        document.getElementById('otpError').classList.remove('hidden');
+        return;
+      }
+      setSellerSession(otpState.shopId);
+      otpState = { phone: null, code: null, shopId: null };
       render();
     };
 
@@ -453,36 +557,69 @@
       render();
     };
 
-    // ===== پنل اختصاصی هر فروشنده =====
+    // ===== کارت سفارش در پنل فروشنده =====
+    function sellerOrderCard(o) {
+      var hasLoc = o.lat && o.lng;
+      var mapHtml = '';
+      if (hasLoc) {
+        var lat = o.lat, lng = o.lng;
+        var gmapsDir = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
+        var gmapsView = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+        var neshan = 'https://neshan.org/maps/@' + lat + ',' + lng + ',16z';
+        var balad = 'https://balad.ir/location?latitude=' + lat + '&longitude=' + lng;
+
+        mapHtml = '<div class="bg-purple-50 border-2 border-purple-100 rounded-xl p-2.5 space-y-2">'
+          + '<div class="flex justify-between items-center">'
+          + '<span class="text-[11px] font-bold text-purple-700">📍 موقعیت مبدأ سفارش</span>'
+          + '<span class="text-[10px] text-stone-500" dir="ltr">' + lat + ' , ' + lng + '</span>'
+          + '</div>'
+          + '<div class="grid grid-cols-3 gap-1.5">'
+          + '<a href="' + neshan + '" target="_blank" rel="noopener" class="text-center bg-white border border-purple-200 text-purple-700 py-1.5 rounded-lg text-[11px] font-bold">🧭 نشان</a>'
+          + '<a href="' + balad + '" target="_blank" rel="noopener" class="text-center bg-white border border-purple-200 text-purple-700 py-1.5 rounded-lg text-[11px] font-bold">📍 بلد</a>'
+          + '<a href="' + gmapsDir + '" target="_blank" rel="noopener" class="text-center bg-white border border-purple-200 text-purple-700 py-1.5 rounded-lg text-[11px] font-bold">🗺️ گوگل‌مپ</a>'
+          + '</div>'
+          + '<details class="bg-white rounded-lg border border-purple-100 p-2">'
+          + '<summary class="text-[11px] font-bold text-stone-600 cursor-pointer">👁️ مشاهده روی نقشه</summary>'
+          + '<iframe src="' + osmEmbedUrl(lat, lng) + '" class="w-full h-40 rounded-lg mt-2 border border-purple-100" loading="lazy"></iframe>'
+          + '<a href="' + gmapsView + '" target="_blank" rel="noopener" class="block text-center text-[11px] text-purple-600 mt-1 underline">باز کردن در گوگل‌مپ</a>'
+          + '</details>'
+          + '</div>';
+      }
+
+      return '<div class="bg-white rounded-2xl border-2 border-amber-100 p-3 space-y-2">'
+        + '<div class="flex justify-between items-start gap-2">'
+        + '<div class="min-w-0">'
+        + '<div class="font-black text-sm">' + esc(o.productName) + '</div>'
+        + '<div class="text-xs text-stone-500">👤 ' + esc(o.customerName) + ' — <span dir="ltr">' + esc(o.customerPhone) + '</span></div>'
+        + '<div class="text-xs text-stone-500">📍 ' + esc(o.customerAddress) + '</div>'
+        + (o.note ? '<div class="text-xs text-stone-500">📝 ' + esc(o.note) + '</div>' : '')
+        + '</div>'
+        + '<div class="text-left flex-shrink-0"><div class="font-black text-purple-700 text-sm">' + priceTag(o.total) + '</div><div class="text-[10px] text-stone-400" dir="ltr">' + o.id + '</div></div>'
+        + '</div>'
+        + mapHtml
+        + '<div class="flex items-center justify-between pt-2 border-t border-dashed border-stone-100">'
+        + '<span class="text-xs font-bold text-stone-600">تغییر وضعیت:</span>'
+        + '<select onchange="changeOrderStatus(\'' + o.id + '\', this.value)" class="text-xs border-2 border-purple-100 rounded-lg px-2 py-1 font-bold">'
+        + ['pending','confirmed','shipped','delivered','cancelled'].map(function(s){
+            return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + ({pending:'در انتظار', confirmed:'تأیید شده', shipped:'ارسال شده', delivered:'تحویل شده', cancelled:'لغو شده'}[s]) + '</option>';
+          }).join('')
+        + '</select></div></div>';
+    }
+
+    // ===== پنل فروشنده =====
     function sellerPanelView(shop) {
       var orders = ordersOfShop(shop.id);
       var products = productsOfShop(shop.id);
       var totalSales = orders.filter(function(o){return o.status !== 'cancelled';}).reduce(function(s,o){ return s + o.total; }, 0);
       var pending = orders.filter(function(o){ return o.status === 'pending'; }).length;
 
-      var orderCards = orders.length ? orders.map(function(o) {
-        return '<div class="bg-white rounded-2xl border-2 border-amber-100 p-3 space-y-2">'
-          + '<div class="flex justify-between items-start gap-2">'
-          + '<div><div class="font-black text-sm">' + o.productName + '</div>'
-          + '<div class="text-xs text-stone-500">👤 ' + o.customerName + ' — <span dir="ltr">' + o.customerPhone + '</span></div>'
-          + '<div class="text-xs text-stone-500">📍 ' + o.customerAddress + '</div>'
-          + (o.note ? '<div class="text-xs text-stone-500">📝 ' + o.note + '</div>' : '')
-          + '</div>'
-          + '<div class="text-left flex-shrink-0"><div class="font-black text-purple-700 text-sm">' + priceTag(o.total) + '</div><div class="text-[10px] text-stone-400" dir="ltr">' + o.id + '</div></div>'
-          + '</div>'
-          + '<div class="flex items-center justify-between pt-2 border-t border-dashed border-stone-100">'
-          + '<span class="text-xs font-bold text-stone-600">تغییر وضعیت:</span>'
-          + '<select onchange="changeOrderStatus(\'' + o.id + '\', this.value)" class="text-xs border-2 border-purple-100 rounded-lg px-2 py-1 font-bold">'
-          + ['pending','confirmed','shipped','delivered','cancelled'].map(function(s){
-              return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + ({pending:'در انتظار', confirmed:'تأیید شده', shipped:'ارسال شده', delivered:'تحویل شده', cancelled:'لغو شده'}[s]) + '</option>';
-            }).join('')
-          + '</select></div></div>';
-      }).join('') : '<p class="text-xs text-stone-500 text-center py-6">هنوز سفارشی برای فروشگاه «' + shop.name + '» ثبت نشده.</p>';
+      var orderCards = orders.length ? orders.map(sellerOrderCard).join('')
+        : '<p class="text-xs text-stone-500 text-center py-6">هنوز سفارشی برای فروشگاه «' + esc(shop.name) + '» ثبت نشده.</p>';
 
       var productList = products.map(function(p) {
         return '<div class="flex items-center gap-2 bg-white rounded-xl border p-2">'
           + '<div class="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-stone-100"><img src="' + p.image + '" class="w-full h-full object-cover"></div>'
-          + '<div class="flex-1 min-w-0"><div class="font-bold text-xs clamp-1">' + p.name + '</div><div class="text-[11px] text-purple-600 font-bold">' + priceTag(p.price) + '</div></div>'
+          + '<div class="flex-1 min-w-0"><div class="font-bold text-xs clamp-1">' + esc(p.name) + '</div><div class="text-[11px] text-purple-600 font-bold">' + priceTag(p.price) + '</div></div>'
           + '<label class="relative overflow-hidden cursor-pointer text-[11px] bg-purple-100 text-purple-700 font-bold px-2 py-1.5 rounded-lg">📷 عکس'
           + '<input type="file" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="changeProductImage(\'' + p.id + '\', this)"></label>'
           + '<button onclick="deleteProduct(\'' + p.id + '\')" class="text-[11px] text-red-500 px-1.5 py-1.5">حذف</button>'
@@ -496,8 +633,9 @@
         + '<div class="flex justify-between items-start gap-2">'
         + '<div>'
         + '<div class="text-xs text-white/85">پنل اختصاصی فروشنده</div>'
-        + '<h1 class="text-xl font-black mt-1">' + shop.name + '</h1>'
-        + '<div class="text-xs text-white/90 mt-1">' + (shop.village ? '📍 ' + shop.village : '📍 بابل') + (shop.verified ? ' • ✅ تأییدشده' : '') + '</div>'
+        + '<h1 class="text-xl font-black mt-1">' + esc(shop.name) + '</h1>'
+        + '<div class="text-xs text-white/90 mt-1">' + (shop.village ? '📍 ' + esc(shop.village) : '📍 بابل') + (shop.verified ? ' • ✅ تأییدشده' : '') + '</div>'
+        + '<div class="text-[11px] text-white/85 mt-1" dir="ltr">📱 ' + esc(shop.phone || '') + '</div>'
         + '</div>'
         + '<button onclick="logoutSeller()" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full text-xs font-bold">خروج</button>'
         + '</div>'
@@ -507,21 +645,19 @@
         + '<div class="bg-white/20 rounded-xl p-2"><div class="text-sm font-black mt-1">' + fmt(totalSales) + '</div><div class="text-[10px]">فروش (تومان)</div></div>'
         + '</div></div>'
 
-        // ویرایش اطلاعات فروشگاه
         + '<section class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
         + '<details>'
         + '<summary class="cursor-pointer font-black text-sm flex items-center justify-between">'
         + '<span>⚙️ ویرایش اطلاعات فروشگاه</span><span class="text-xs text-purple-600">باز/بسته</span>'
         + '</summary>'
         + '<form id="editShopForm" class="mt-3 space-y-2.5">'
-        + '<input name="name" value="' + (shop.name || '') + '" required placeholder="نام فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
+        + '<input name="name" value="' + esc(shop.name || '') + '" required placeholder="نام فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<div class="grid grid-cols-2 gap-2">'
-        + '<input name="village" value="' + (shop.village || '') + '" placeholder="روستا/محله" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
-        + '<input name="phone" value="' + (shop.phone || '') + '" placeholder="تلفن" dir="ltr" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '<input name="village" value="' + esc(shop.village || '') + '" placeholder="روستا/محله" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
+        + '<input name="phone" value="' + esc(shop.phone || '') + '" placeholder="شماره موبایل فروشنده (برای ورود پیامکی)" dir="ltr" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
         + '</div>'
-        + '<input name="whatsapp" value="' + (shop.whatsapp || '') + '" placeholder="واتساپ (98912...)" dir="ltr" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
-        + '<textarea name="description" rows="2" placeholder="توضیحات فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">' + (shop.description || '') + '</textarea>'
-        + '<input name="pin" value="' + (shop.pin || '1234') + '" maxlength="8" dir="ltr" placeholder="رمز ورود" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '<input name="whatsapp" value="' + esc(shop.whatsapp || '') + '" placeholder="واتساپ (98912...)" dir="ltr" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs text-right">'
+        + '<textarea name="description" rows="2" placeholder="توضیحات فروشگاه" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">' + esc(shop.description || '') + '</textarea>'
         + '<div class="bg-purple-50 border-2 border-dashed border-purple-200 rounded-xl p-2.5">'
         + '<div class="text-[11px] font-bold text-purple-700 mb-1">🖼️ عکس کاور فروشگاه از گالری</div>'
         + '<input type="file" id="shopCoverInput" accept="image/*" class="w-full text-xs bg-white rounded-lg p-1.5 border border-purple-200">'
@@ -536,13 +672,15 @@
         + '</section>'
 
         + '<section class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
-        + '<h2 class="font-black text-sm mb-3">➕ افزودن محصول جدید برای «' + shop.name + '»</h2>'
+        + '<h2 class="font-black text-sm mb-3">➕ افزودن محصول جدید برای «' + esc(shop.name) + '»</h2>'
         + '<form id="addProductForm" class="space-y-2.5">'
         + '<input name="name" required placeholder="نام محصول (مثلاً: ترشی هفت‌بیجار)" class="w-full border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<div class="grid grid-cols-2 gap-2">'
         + '<input name="category" required placeholder="دسته (مثلاً ترشی و شور)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
-        + '<select name="categoryType" class="border-2 border-purple-100 rounded-xl px-2 py-2 text-xs"><option value="' + (shop.type === 'food' ? 'food' : 'handicraft') + '">' + (shop.type === 'food' ? 'غذایی خانگی' : 'صنایع دستی') + '</option><option value="' + (shop.type === 'food' ? 'handicraft' : 'food') + '">' + (shop.type === 'food' ? 'صنایع دستی' : 'غذایی خانگی') + '</option></select>'
-        + '</div>'
+        + '<select name="categoryType" class="border-2 border-purple-100 rounded-xl px-2 py-2 text-xs">'
+        + '<option value="food"' + (shop.type === 'food' ? ' selected' : '') + '>غذایی خانگی</option>'
+        + '<option value="handicraft"' + (shop.type === 'handicraft' ? ' selected' : '') + '>صنایع دستی</option>'
+        + '</select></div>'
         + '<div class="grid grid-cols-2 gap-2">'
         + '<input name="price" required type="number" min="1000" placeholder="قیمت (تومان)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
         + '<input name="unit" required placeholder="واحد (مثلاً بسته ۵۰۰ گرمی)" class="border-2 border-purple-100 rounded-xl px-3 py-2 text-xs">'
@@ -612,7 +750,7 @@
       if (!seller) return;
       if (!confirm('این محصول حذف شود؟')) return;
       var list = getProducts().filter(function(p){
-        if (p.id === id && p.shopId !== seller.id) return true; // نمی‌تواند محصول دیگری را حذف کند
+        if (p.id === id && p.shopId !== seller.id) return true;
         return p.id !== id;
       });
       if (saveProducts(list)) render();
@@ -628,9 +766,8 @@
       render();
     };
 
-    // ===== بایند فرم‌های پنل =====
+    // ===== بایند فرم‌های فروشنده =====
     function bindSellerForms(shop) {
-      // فرم افزودن محصول
       var form = document.getElementById('addProductForm');
       if (form) {
         var imageInput = document.getElementById('productImageInput');
@@ -670,7 +807,7 @@
           var c2 = type === 'handicraft' ? '#6D28D9' : '#BE185D';
           var list = getProducts();
           list.unshift({
-            id: slug, shopId: current.id, // فقط برای فروشگاه خودش
+            id: slug, shopId: current.id,
             name: name, slug: slug,
             category: fd.get('category').trim(), categoryType: type,
             price: parseInt(fd.get('price')) || 0,
@@ -688,7 +825,6 @@
         });
       }
 
-      // فرم ویرایش اطلاعات فروشگاه
       var editForm = document.getElementById('editShopForm');
       if (editForm) {
         var coverInput = document.getElementById('shopCoverInput');
@@ -715,10 +851,10 @@
           if (!s) return;
           s.name = (fd.get('name') || '').trim() || s.name;
           s.village = (fd.get('village') || '').trim();
-          s.phone = (fd.get('phone') || '').trim();
+          var newPhone = normalizePhone(fd.get('phone'));
+          if (newPhone) s.phone = newPhone;
           s.whatsapp = (fd.get('whatsapp') || '').trim();
           s.description = (fd.get('description') || '').trim();
-          s.pin = (fd.get('pin') || '1234').trim() || '1234';
           if (newCoverData) s.cover = newCoverData;
           if (saveShops(shops)) {
             alert('اطلاعات فروشگاه ذخیره شد! ✅');
