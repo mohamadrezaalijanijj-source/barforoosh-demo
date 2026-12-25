@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بارفروش | ویترین بابل</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Vazirmatn', Tahoma, sans-serif; }
+    .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    @keyframes pop {
+      0% { transform: scale(0.8); opacity: 0; }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-purple-50 via-pink-50 to-orange-50 text-stone-900 min-h-screen">
+  <div id="app"></div>
+  <div id="modal-root"></div>
+
+  <script>
+    // ============ تصویر جایگزین SVG ============
+    function img(text, c1, c2) {
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">'
+        + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        + '<stop offset="0%" stop-color="' + c1 + '"/>'
+        + '<stop offset="100%" stop-color="' + c2 + '"/>'
+        + '</linearGradient></defs>'
+        + '<rect width="600" height="600" fill="url(#g)"/>'
+        + '<text x="300" y="320" font-family="Tahoma,sans-serif" font-size="55" font-weight="700" fill="white" text-anchor="middle" dominant-baseline="central">' + text + '</text>'
+        + '</svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // ============ داده‌های نمونه ============
+    var shops = [
+      {
+        id: 's1',
+        name: 'کارگاه حصیربافی درزیکلا',
+        slug: 'hasir-derzikola',
+        type: 'handicraft',
+        village: 'درزیکلا',
+        verified: true,
+        description: 'محصولات دست‌باف از الیاف طبیعی گندم، تولید روستای ملی حصیر درزیکلا بابل. این کارگاه نسل‌هاست که هنر حصیربافی را حفظ کرده است.',
+        cover: img('حصیربافی درزیکلا', '#F59E0B', '#B45309')
+      },
+      {
+        id: 's2',
+        name: 'سوغات خانگی بابل',
+        slug: 'soghat-babol',
+        type: 'food',
+        village: 'بابل',
+        verified: true,
+        description: 'ترشی، مربا، شیرینی و محصولات غذایی خانگی با مواد اولیه محلی و بدون نگهدارنده صنعتی.',
+        cover: img('سوغات خانگی بابل', '#EC4899', '#BE185D')
+      },
+      {
+        id: 's3',
+        name: 'کارگاه مونجوق‌دوزی مریم',
+        slug: 'monjogh-maryam',
+        type: 'handicraft',
+        village: 'بابل',
+        verified: true,
+        description: 'مونجوق‌دوزی و ملیله‌کاری دست‌ساز با طرح‌های سنتی مازندران.',
+        cover: img('مونجوق‌دوزی مریم', '#8B5CF6', '#6D28D9')
+      }
+    ];
+
+    var products = [
+      {
+        id: 'p1', shopId: 's1',
+        name: 'سبد حصیری دست‌باف',
+        slug: 'sabad-hasiri',
+        category: 'حصیربافی', categoryType: 'handicraft',
+        price: 850000, unit: 'عدد',
+        emoji: '🧺',
+        image: img('🧺 سبد حصیری', '#F59E0B', '#B45309'),
+        description: 'سبد حصیری دست‌باف با الیاف گندم طبیعی، مناسب سرویس‌دهی و دکوراسیون منزل.',
+        story: 'این سبد توسط خانم رقیه احمدی در روستای درزیکلا بافته شده؛ روستایی که به‌عنوان روستای ملی حصیر ثبت شده است. هر سبد حدود ۵ روز زمان می‌برد و کاملاً با دست بافته می‌شود.',
+        attributes: {
+          material: 'الیاف گندم',
+          dimensions: '۴۰×۳۰ سانتی‌متر',
+          artisan: 'رقیه احمدی',
+          productionDays: 5
+        }
+      },
+      {
+        id: 'p2', shopId: 's2',
+        name: 'ترشی گلپر خانگی',
+        slug: 'torshi-golpar',
+        category: 'ترشی و شور', categoryType: 'food',
+        price: 180000, unit: 'بسته ۵۰۰ گرمی',
+        emoji: '🫙',
+        image: img('🫙 ترشی گلپر', '#84CC16', '#4D7C0F'),
+        description: 'ترشی گلپر با سرکه طبیعی و گلپر کوهی، پخت خانگی بدون نگهدارنده.',
+        story: 'گلپر از ارتفاعات بابل چیده شده و ترشی به روش سنتی مادربزرگ تهیه می‌شود. طعم اصیل مازندرانی را دارد.',
+        attributes: {
+          weight: '۵۰۰ گرم',
+          shelfLife: '۹۰ روز',
+          storage: 'یخچال، دمای ۴ درجه',
+          ingredients: 'گلپر، سیر، سرکه طبیعی'
+        }
+      },
+      {
+        id: 'p3', shopId: 's3',
+        name: 'مونجوق‌دوزی دست‌ساز',
+        slug: 'monjogh-dastdooz',
+        category: 'مونجوق‌دوزی', categoryType: 'handicraft',
+        price: 1200000, unit: 'عدد',
+        emoji: '🪡',
+        image: img('🪡 مونجوق‌دوزی', '#8B5CF6', '#6D28D9'),
+        description: 'مونجوق‌دوزی سنتی بابل با نخ‌های رنگی و طرح‌های اصیل مازندرانی.',
+        story: 'هنر مونجوق‌دوزی نسل‌ها در بابل حفظ شده است. این کار توسط مریم، هنرمند جوان بابل، انجام شده و طرح‌های آن از نقش‌های سنتی منطقه الهام گرفته.',
+        attributes: {
+          material: 'نخ ابریشمی',
+          dimensions: '۳۰×۳۰ سانتی‌متر',
+          artisan: 'مریم',
+          productionDays: 7
+        }
+      },
+      {
+        id: 'p4', shopId: 's2',
+        name: 'مربای بهارنارنج',
+        slug: 'moraba-baharnarenj',
+        category: 'مربا و عسل', categoryType: 'food',
+        price: 220000, unit: 'بسته ۴۰۰ گرمی',
+        emoji: '🍯',
+        image: img('🍯 مربای بهارنارنج', '#FBBF24', '#D97706'),
+        description: 'مربای بهارنارنج خانگی با شکر و گل بهارنارنج تازه.',
+        story: 'گل‌های بهارنارنج از باغ‌های اطراف بابل چیده می‌شوند و مربا در دیگ مسی سنتی پخته می‌شود.',
+        attributes: {
+          weight: '۴۰۰ گرم',
+          shelfLife: '۱۲۰ روز',
+          storage: 'یخچال'
+        }
+      },
+      {
+        id: 'p5', shopId: 's1',
+        name: 'زیرانداز حصیری',
+        slug: 'zirandaz-hasiri',
+        category: 'حصیربافی', categoryType: 'handicraft',
+        price: 650000, unit: 'عدد',
+        emoji: '🟫',
+        image: img('زیرانداز حصیری', '#D97706', '#78350F'),
+        description: 'زیرانداز حصیری با رنگ‌های طبیعی، مناسب کف اتاق و پیک‌نیک.',
+        story: 'بافته‌شده در کارگاه درزیکلا با الیاف گندم و نی محلی.',
+        attributes: {
+          material: 'الیاف گندم و نی',
+          dimensions: '۱۰۰×۷۰ سانتی‌متر',
+          artisan: 'گروهی'
+        }
+      },
+      {
+        id: 'p6', shopId: 's2',
+        name: 'لواشک آلوچه خانگی',
+        slug: 'lavashak-aluche',
+        category: 'لواشک و آلوچه', categoryType: 'food',
+        price: 95000, unit: 'بسته ۲۰۰ گرمی',
+        emoji: '🍇',
+        image: img('🍇 لواشک آلوچه', '#A855F7', '#7E22CE'),
+        description: 'لواشک آلوچه با آلوچه‌های محلی بابل، خشک‌شده در آفتاب.',
+        story: 'آلوچه‌های باغ‌های بابل، خشک‌شده در آفتاب طبیعی بدون افزودنی.',
+        attributes: {
+          weight: '۲۰۰ گرم',
+          shelfLife: '۱۸۰ روز',
+          storage: 'دمای اتاق'
+        }
+      },
+      {
+        id: 'p7', shopId: 's3',
+        name: 'ملیله‌کاری نقره',
+        slug: 'malile-noghre',
+        category: 'ملیله‌کاری', categoryType: 'handicraft',
+        price: 2500000, unit: 'عدد',
+        emoji: '💍',
+        image: img('💍 ملیله نقره', '#64748B', '#1E293B'),
+        description: 'ملیله‌کاری نقره دست‌ساز با طرح‌های سنتی مازندران.',
+        story: 'طرح‌های این ملیله از نقش‌های سنتی مازندران الهام گرفته و ساخت هر قطعه چند روز طول می‌کشد.',
+        attributes: {
+          material: 'نقره',
+          dimensions: '۵×۵ سانتی‌متر',
+          artisan: 'مریم'
+        }
+      },
+      {
+        id: 'p8', shopId: 's2',
+        name: 'عسل طبیعی کوهی',
+        slug: 'asal-kohi',
+        category: 'مربا و عسل', categoryType: 'food',
+        price: 480000, unit: 'بسته ۹۰۰ گرمی',
+        emoji: '🍯',
+        image: img('🍯 عسل کوهی', '#F59E0B', '#B45309'),
+        description: 'عسل طبیعی از کندوهای ارتفاعات جنوب بابل.',
+        story: 'از کندوهای کوهستانی جنوب بابل، با گیاهان وحشی و طبیعی.',
+        attributes: {
+          weight: '۹۰۰ گرم',
+          shelfLife: '۲ سال',
+          storage: 'دمای اتاق'
+        }
+      }
+    ];
+
+    // ============ توابع کمکی ============
+    function fmt(n) { return n.toLocaleString('fa-IR'); }
+    function priceTag(n) { return fmt(n) + ' تومان'; }
+    function findShop(id) { return shops.find(function(s) { return s.id === id; }); }
+    function findProduct(slug) { return products.find(function(p) { return p.slug === slug; }); }
+    function findShopBySlug(slug) { return shops.find(function(s) { return s.slug === slug; }); }
+    function productsOfShop(id) { return products.filter(function(p) { return p.shopId === id; }); }
+
+    // ============ ذخیره‌سازی سفارش‌ها ============
+    var ORDERS_KEY = 'barforoosh_orders';
+    function loadOrders() {
+      try { return JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]'); }
+      catch (e) { return []; }
+    }
+    function saveOrders(orders) {
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+    }
+    function addOrder(order) {
+      var orders = loadOrders();
+      orders.unshift(order);
+      saveOrders(orders);
+      return order;
+    }
+
+    // ============ رنگ‌های دسته‌بندی ============
+    function categoryStyle(type) {
+      if (type === 'handicraft') {
+        return 'bg-gradient-to-r from-amber-400 to-orange-500 text-white';
+      }
+      return 'bg-gradient-to-r from-pink-400 to-rose-500 text-white';
+    }
+
+    // ============ کارت محصول ============
+    function productCard(p) {
+      var shop = findShop(p.shopId);
+      return '<a href="#/product/' + p.slug + '" class="group block rounded-2xl border-2 border-white bg-white overflow-hidden shadow-sm hover:shadow-2xl hover:border-purple-300 hover:-translate-y-1 transition-all duration-200">'
+        + '<div class="aspect-square bg-gradient-to-br from-purple-50 to-pink-50 overflow-hidden">'
+        + '<img src="' + p.image + '" alt="' + p.name + '" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy">'
+        + '</div>'
+        + '<div class="p-3 space-y-2">'
+        + '<span class="inline-block text-xs px-2.5 py-1 rounded-full font-bold shadow-sm ' + categoryStyle(p.categoryType) + '">' + p.category + '</span>'
+        + '<h3 class="font-bold text-sm clamp-2 leading-6">' + p.name + '</h3>'
+        + '<div class="text-base font-extrabold text-purple-600">' + priceTag(p.price) + '</div>'
+        + '<div class="flex items-center gap-1 text-xs text-stone-500 clamp-1">'
+        + '<span>🏪</span><span>' + shop.name + '</span>'
+        + '</div>'
+        + '</div>'
+        + '</a>';
+    }
+
+    // ============ هدر ============
+    function header() {
+      var count = loadOrders().length;
+      return '<header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-purple-100 shadow-sm">'
+        + '<div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">'
+        + '<a href="#/" class="flex items-center gap-2 group">'
+        + '<div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 flex items-center justify-center text-white font-black text-lg shadow-lg group-hover:scale-110 transition">ب</div>'
+        + '<div>'
+        + '<div class="font-black text-lg bg-gradient-to-l from-purple-600 via-pink-600 to-orange-500 bg-clip-text text-transparent leading-none">بارفروش</div>'
+        + '<div class="text-[10px] text-stone-500 mt-0.5">ویترین بابل</div>'
+        + '</div>'
+        + '</a>'
+        + '<a href="#/orders" class="relative flex items-center gap-1.5 px-3 py-2 rounded-full bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 text-sm font-bold hover:shadow-md transition">'
+        + '<span>📦</span><span>سفارش‌های من</span>'
+        + (count > 0 ? '<span class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-pink-500 text-white text-[10px] font-black flex items-center justify-center animate-pop">' + fmt(count) + '</span>' : '')
+        + '</a>'
+        + '</div>'
+        + '</header>';
+    }
+
+    // ============ صفحه اصلی ============
+    function homeView() {
+      var handicrafts = products.filter(function(p) { return p.categoryType === 'handicraft'; });
+      var foods = products.filter(function(p) { return p.categoryType === 'food'; });
+
+      return header()
+        + '<div class="relative overflow-hidden bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 text-white">'
+        + '<div class="absolute inset-0 opacity-20">'
+        + '<div class="absolute top-4 right-8 w-24 h-24 rounded-full bg-yellow-300 blur-2xl"></div>'
+        + '<div class="absolute bottom-2 left-6 w-32 h-32 rounded-full bg-pink-300 blur-3xl"></div>'
+        + '</div>'
+        + '<div class="relative max-w-6xl mx-auto px-4 py-10 text-center">'
+        + '<div class="text-5xl mb-3 animate-float inline-block">🛍️</div>'
+        + '<h1 class="text-3xl md:text-4xl font-black mb-2">ویترین آنلاین بابل</h1>'
+        + '<p class="text-white/95 text-sm md:text-base max-w-md mx-auto">محصولات اصل و دست‌ساز بابل — از حصیربافی درزیکلا تا ترشی خانگی. مستقیم از فروشنده سفارش بده.</p>'
+        + '<div class="flex justify-center gap-2 mt-5 flex-wrap">'
+        + '<span class="px-4 py-1.5 bg-white/25 backdrop-blur rounded-full text-xs font-bold">🏺 صنایع دستی</span>'
+        + '<span class="px-4 py-1.5 bg-white/25 backdrop-blur rounded-full text-xs font-bold">🍯 غذایی خانگی</span>'
+        + '<span class="px-4 py-1.5 bg-white/25 backdrop-blur rounded-full text-xs font-bold">✅ فروشنده تأییدشده</span>'
+        + '</div>'
+        + '</div>'
+        + '</div>'
+
+        + '<div class="max-w-6xl mx-auto px-4 py-8">'
+
+        + '<section class="mb-10">'
+        + '<div class="flex items-center justify-between mb-4">'
+        + '<h2 class="text-xl font-black flex items-center gap-2">'
+        + '<span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-amber-400 to-orange-500"></span>'
+        + '<span>🏺 صنایع دستی بابل</span>'
+        + '</h2>'
+        + '<span class="text-xs text-stone-500 bg-white px-3 py-1 rounded-full border border-amber-200">' + fmt(handicrafts.length) + ' محصول</span>'
+        + '</div>'
+        + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">'
+        + handicrafts.map(productCard).join('')
+        + '</div>'
+        + '</section>'
+
+        + '<section class="mb-10">'
+        + '<div class="flex items-center justify-between mb-4">'
+        + '<h2 class="text-xl font-black flex items-center gap-2">'
+        + '<span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-pink-400 to-rose-500"></span>'
+        + '<span>🍯 سوغات و غذایی خانگی</span>'
+        + '</h2>'
+        + '<span class="text-xs text-stone-500 bg-white px-3 py-1 rounded-full border border-pink-200">' + fmt(foods.length) + ' محصول</span>'
+        + '</div>'
+        + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">'
+        + foods.map(productCard).join('')
+        + '</div>'
+        + '</section>'
+
+        + '<section class="rounded-3xl bg-gradient-to-br from-purple-100 via-pink-100 to-orange-100 p-5 mb-8 border-2 border-white shadow-sm">'
+        + '<h3 class="font-black mb-3 flex items-center gap-2"><span>✨</span><span>این نسخه دمو است</span></h3>'
+        + '<p class="text-sm text-stone-700 mb-3">در نسخه‌ی نهایی، این‌ها اضافه می‌شود:</p>'
+        + '<ul class="text-sm text-stone-700 space-y-1.5 list-disc pr-5">'
+        + '<li>پنل فروشنده برای ثبت محصول و آپلود عکس</li>'
+        + '<li>جستجو و فیلتر پیشرفته</li>'
+        + '<li>پرداخت آنلاین</li>'
+        + '<li>ثبت‌نام فروشندگان جدید</li>'
+        + '<li>سیستم امتیازدهی و نظر</li>'
+        + '</ul>'
+        + '</section>'
+
+        + '<footer class="text-center text-xs text-stone-400 py-6 border-t border-purple-100 mt-8">'
+        + 'ساخته‌شده با 💜 برای بابل — نسخه دمو'
+        + '</footer>'
+        + '</div>';
+    }
+
+    // ============ صفحه محصول ============
+    function productView(slug) {
+      var p = findProduct(slug);
+      if (!p) return notFoundView();
+      var shop = findShop(p.shopId);
+      var a = p.attributes || {};
+
+      var attrMap = [
+        ['متریال', a.material],
+        ['ابعاد', a.dimensions],
+        ['هنرمند', a.artisan],
+        ['زمان ساخت', a.productionDays ? a.productionDays + ' روز' : null],
+        ['وزن', a.weight],
+        ['مهلت مصرف', a.shelfLife],
+        ['نگهداری', a.storage],
+        ['مواد اولیه', a.ingredients]
+      ];
+      var attrRows = attrMap.filter(function(x) { return x[1]; }).map(function(x) {
+        return '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100 last:border-0">'
+          + '<span class="text-stone-500 text-sm">' + x[0] + '</span>'
+          + '<span class="font-bold text-sm">' + x[1] + '</span>'
+          + '</div>';
+      }).join('');
+
+      return header()
+        + '<div class="max-w-4xl mx-auto px-4 py-5">'
+        + '<a href="#/" class="inline-flex items-center gap-1 text-sm text-purple-600 font-bold hover:gap-2 transition-all">← بازگشت به فروشگاه</a>'
+
+        + '<div class="grid md:grid-cols-2 gap-6 mt-4">'
+
+        + '<div>'
+        + '<div class="aspect-square bg-gradient-to-br from-purple-100 to-pink-100 rounded-3xl overflow-hidden shadow-lg border-4 border-white">'
+        + '<img src="' + p.image + '" alt="' + p.name + '" class="w-full h-full object-cover">'
+        + '</div>'
+        + '</div>'
+
+        + '<div class="space-y-4">'
+
+        + '<div class="flex gap-2 flex-wrap">'
+        + '<span class="px-3 py-1.5 rounded-full ' + categoryStyle(p.categoryType) + ' text-sm font-bold shadow-sm">' + p.category + '</span>'
+        + (shop.verified ? '<span class="px-3 py-1.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-sm font-bold shadow-sm">✓ تأییدشده بابل</span>' : '')
+        + '</div>'
+
+        + '<h1 class="text-2xl md:text-3xl font-black leading-tight">' + p.name + '</h1>'
+
+        + '<div class="flex items-baseline gap-2">'
+        + '<div class="text-3xl font-black bg-gradient-to-l from-purple-600 to-pink-600 bg-clip-text text-transparent">' + priceTag(p.price) + '</div>'
+        + '<span class="text-sm text-stone-500">/ ' + p.unit + '</span>'
+        + '</div>'
+
+        + '<p class="text-stone-700 text-sm leading-relaxed">' + p.description + '</p>'
+
+        + (p.story ? '<div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-4">'
+          + '<h3 class="font-black text-sm mb-2 flex items-center gap-1.5"><span>📖</span><span>داستان این محصول</span></h3>'
+          + '<p class="text-sm text-stone-700 leading-relaxed">' + p.story + '</p>'
+          + '</div>' : '')
+
+        + '<div class="bg-white rounded-2xl border-2 border-purple-100 p-4">'
+        + '<h3 class="font-black text-sm mb-2 flex items-center gap-1.5"><span>ℹ️</span><span>مشخصات</span></h3>'
+        + '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100">'
+        + '<span class="text-stone-500 text-sm">فروشنده</span>'
+        + '<a href="#/shop/' + shop.slug + '" class="text-purple-600 font-bold text-sm hover:underline">' + shop.name + '</a>'
+        + '</div>'
+        + (shop.village ? '<div class="flex justify-between py-1.5 border-b border-dashed border-stone-100 last:border-0"><span class="text-stone-500 text-sm">محل تولید</span><span class="font-bold text-sm">' + shop.village + '</span></div>' : '')
+        + attrRows
+        + '</div>'
+
+        + '<button onclick="openOrderModal(\'' + p.slug + '\')" '
+        + 'class="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 text-white py-4 rounded-2xl font-black text-lg shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">'
+        + '<span>🛒</span><span>ثبت سفارش</span>'
+        + '</button>'
+
+        + '<div class="text-center text-xs text-stone-500 flex items-center justify-center gap-1.5">'
+        + '<span>🔒</span><span>سفارش مستقیم در برنامه ثبت می‌شود</span>'
+        + '</div>'
+
+        + '</div></div></div>';
+    }
+
+    // ============ صفحه فروشگاه ============
+    function shopView(slug) {
+      var shop = findShopBySlug(slug);
+      if (!shop) return notFoundView();
+      var list = productsOfShop(shop.id);
+
+      return header()
+        + '<div class="max-w-6xl mx-auto px-4 py-5">'
+        + '<a href="#/" class="inline-flex items-center gap-1 text-sm text-purple-600 font-bold hover:gap-2 transition-all">← بازگشت</a>'
+
+        + '<header class="mt-4 mb-6">'
+        + '<div class="rounded-3xl overflow-hidden mb-4 aspect-[3/1] bg-gradient-to-br from-purple-100 to-pink-100 shadow-lg border-4 border-white">'
+        + '<img src="' + shop.cover + '" alt="' + shop.name + '" class="w-full h-full object-cover">'
+        + '</div>'
+        + '<h1 class="text-2xl md:text-3xl font-black">' + shop.name + '</h1>'
+        + '<div class="flex gap-2 mt-2 flex-wrap">'
+        + (shop.verified ? '<span class="px-3 py-1 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 text-white text-xs font-bold">✓ فروشنده تأییدشده بابل</span>' : '')
+        + (shop.village ? '<span class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">📍 ' + shop.village + '</span>' : '')
+        + '</div>'
+        + '<p class="text-stone-700 text-sm mt-3 leading-relaxed">' + shop.description + '</p>'
+        + '</header>'
+
+        + '<h2 class="text-lg font-black mb-4 flex items-center gap-2">'
+        + '<span class="w-1.5 h-5 rounded-full bg-gradient-to-b from-purple-500 to-pink-500"></span>'
+        + '<span>محصولات این فروشگاه</span>'
+        + '<span class="text-xs text-stone-500 bg-white px-2.5 py-0.5 rounded-full border border-purple-200">' + fmt(list.length) + '</span>'
+        + '</h2>'
+        + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">'
+        + list.map(productCard).join('')
+        + '</div>'
+        + '</div>';
+    }
+
+    // ============ مودال ثبت سفارش ============
+    var modalRoot = document.getElementById('modal-root');
+
+    window.openOrderModal = function(slug) {
+      var p = findProduct(slug);
+      if (!p) return;
+      var shop = findShop(p.shopId);
+
+      modalRoot.innerHTML = ''
+        + '<div class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">'
+        + '<div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeOrderModal()"></div>'
+        + '<div class="relative w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden animate-pop max-h-[90vh] overflow-y-auto">'
+
+        + '<div class="relative bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 p-5 text-white">'
+        + '<button onclick="closeOrderModal()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-lg font-bold">×</button>'
+        + '<div class="flex items-center gap-3">'
+        + '<div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-2xl">' + (p.emoji || '🛍️') + '</div>'
+        + '<div class="flex-1 min-w-0">'
+        + '<div class="text-xs text-white/85">ثبت سفارش</div>'
+        + '<div class="font-black text-base clamp-1">' + p.name + '</div>'
+        + '<div class="text-sm text-white/90 font-bold mt-0.5">' + priceTag(p.price) + '</div>'
+        + '</div>'
+        + '</div>'
+        + '</div>'
+
+        + '<form id="orderForm" class="p-5 space-y-3">'
+
+        + '<div>'
+        + '<label class="text-sm font-bold text-stone-700 block mb-1.5">نام و نام خانوادگی <span class="text-pink-500">*</span></label>'
+        + '<input name="customerName" required placeholder="مثلاً: علی احمدی" '
+        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none transition">'
+        + '</div>'
+
+        + '<div>'
+        + '<label class="text-sm font-bold text-stone-700 block mb-1.5">شماره تماس <span class="text-pink-500">*</span></label>'
+        + '<input name="customerPhone" type="tel" required placeholder="09123456789" dir="ltr" pattern="[0-9]{11}" '
+        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none transition text-right" '
+        + 'title="شماره ۱۱ رقمی">'
+        + '</div>'
+
+        + '<div>'
+        + '<label class="text-sm font-bold text-stone-700 block mb-1.5">آدرس در بابل <span class="text-pink-500">*</span></label>'
+        + '<textarea name="customerAddress" required rows="2" placeholder="مثلاً: بابل، خیابان کشاورز، پلاک ۱۲" '
+        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none transition resize-none"></textarea>'
+        + '</div>'
+
+        + '<div class="grid grid-cols-2 gap-3">'
+        + '<div>'
+        + '<label class="text-sm font-bold text-stone-700 block mb-1.5">تعداد <span class="text-pink-500">*</span></label>'
+        + '<input name="quantity" type="number" min="1" max="99" value="1" required '
+        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none transition text-center font-bold">'
+        + '</div>'
+        + '<div>'
+        + '<label class="text-sm font-bold text-stone-700 block mb-1.5">جمع کل</label>'
+        + '<div id="orderTotal" class="w-full bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-100 rounded-xl px-3 py-2.5 font-black text-purple-700 text-center">'
+        + priceTag(p.price)
+        + '</div>'
+        + '</div>'
+        + '</div>'
+
+        + '<div>'
+        + '<label class="text-sm font-bold text-stone-700 block mb-1.5">توضیحات <span class="text-xs font-normal text-stone-400">(اختیاری)</span></label>'
+        + '<textarea name="note" rows="2" placeholder="مثلاً: رنگ خاص، زمان تحویل..." '
+        + 'class="w-full border-2 border-purple-100 rounded-xl px-3 py-2.5 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 outline-none transition resize-none"></textarea>'
+        + '</div>'
+
+        + '<div class="flex gap-2 pt-2">'
+        + '<button type="button" onclick="closeOrderModal()" '
+        + 'class="flex-1 border-2 border-stone-200 py-3 rounded-xl font-bold text-stone-600 hover:bg-stone-50 transition">انصراف</button>'
+        + '<button type="submit" '
+        + 'class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl font-black shadow-lg hover:shadow-xl transition">'
+        + '✅ ثبت سفارش'
+        + '</button>'
+        + '</div>'
+
+        + '</form>'
+        + '</div>'
+        + '</div>';
+
+      var form = document.getElementById('orderForm');
+      var qtyInput = form.querySelector('input[name="quantity"]');
+      var totalEl = document.getElementById('orderTotal');
+
+      qtyInput.addEventListener('input', function() {
+        var q = parseInt(qtyInput.value) || 1;
+        totalEl.textContent = priceTag(p.price * q);
+      });
+
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var fd = new FormData(form);
+        var q = parseInt(fd.get('quantity')) || 1;
+        var orderId = 'BF-' + Date.now().toString().slice(-6);
+
+        var order = {
+          id: orderId,
+          createdAt: new Date().toISOString(),
+          productId: p.id,
+          productName: p.name,
+          productSlug: p.slug,
+          productImage: p.image,
+          productEmoji: p.emoji,
+          productPrice: p.price,
+          productUnit: p.unit,
+          shopId: shop.id,
+          shopName: shop.name,
+          customerName: fd.get('customerName').trim(),
+          customerPhone: fd.get('customerPhone').trim(),
+          customerAddress: fd.get('customerAddress').trim(),
+          quantity: q,
+          note: (fd.get('note') || '').trim(),
+          total: p.price * q,
+          status: 'pending'
+        };
+
+        addOrder(order);
+        window.location.hash = '#/order-success/' + orderId;
+        closeOrderModal();
+      });
+    };
+
+    window.closeOrderModal = function() {
+      modalRoot.innerHTML = '';
+    };
+
+    // ============ صفحه موفقیت سفارش ============
+    function orderSuccessView(orderId) {
+      var orders = loadOrders();
+      var order = orders.find(function(o) { return o.id === orderId; });
+      if (!order) return notFoundView();
+
+      return header()
+        + '<div class="max-w-md mx-auto px-4 py-10 text-center">'
+        + '<div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-5xl shadow-2xl animate-pop">✅</div>'
+        + '<h1 class="text-2xl font-black mt-5 mb-2">سفارش شما ثبت شد!</h1>'
+        + '<p class="text-stone-600 text-sm mb-6">فروشنده به‌زودی برای تأیید و هماهنگی با شما تماس می‌گیرد.</p>'
+
+        + '<div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl border-2 border-purple-200 p-5 text-right mb-5">'
+        + '<div class="flex justify-between items-center mb-3 pb-3 border-b-2 border-dashed border-purple-200">'
+        + '<span class="text-sm text-stone-600">شماره پیگیری</span>'
+        + '<span class="font-black text-lg text-purple-700" dir="ltr">' + order.id + '</span>'
+        + '</div>'
+        + '<div class="space-y-2 text-sm">'
+        + '<div class="flex justify-between"><span class="text-stone-600">محصول</span><span class="font-bold text-left">' + order.productName + '</span></div>'
+        + '<div class="flex justify-between"><span class="text-stone-600">فروشنده</span><span class="font-bold">' + order.shopName + '</span></div>'
+        + '<div class="flex justify-between"><span class="text-stone-600">تعداد</span><span class="font-bold">' + fmt(order.quantity) + ' ' + order.productUnit + '</span></div>'
+        + '<div class="flex justify-between pt-2 border-t border-dashed border-purple-200"><span class="text-stone-600 font-bold">جمع کل</span><span class="font-black text-purple-700">' + priceTag(order.total) + '</span></div>'
+        + '</div>'
+        + '</div>'
+
+        + '<div class="space-y-2">'
+        + '<a href="#/orders" class="block bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl font-black shadow-lg">📦 مشاهده سفارش‌های من</a>'
+        + '<a href="#/" class="block border-2 border-purple-200 text-purple-700 py-3 rounded-xl font-bold">🛍️ ادامه خرید</a>'
+        + '</div>'
+        + '</div>';
+    }
+
+    // ============ صفحه سفارش‌های من ============
+    function ordersView() {
+      var orders = loadOrders();
+
+      if (orders.length === 0) {
+        return header()
+          + '<div class="max-w-md mx-auto px-4 py-16 text-center">'
+          + '<div class="text-6xl mb-4">📭</div>'
+          + '<h1 class="text-xl font-black mb-2">هنوز سفارشی نداری</h1>'
+          + '<p class="text-stone-600 text-sm mb-6">از فروشگاه محصول انتخاب کن و اولین سفارشت را ثبت کن.</p>'
+          + '<a href="#/" class="inline-block bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-black shadow-lg">شروع خرید</a>'
+          + '</div>';
+      }
+
+      var statuses = {
+        pending: { label: 'در انتظار تأیید', color: 'from-amber-400 to-orange-500', emoji: '⏳' },
+        confirmed: { label: 'تأیید شده', color: 'from-blue-400 to-purple-500', emoji: '✅' },
+        shipped: { label: 'ارسال شده', color: 'from-purple-400 to-pink-500', emoji: '🚚' },
+        delivered: { label: 'تحویل شده', color: 'from-emerald-400 to-teal-500', emoji: '🎉' }
+      };
+
+      var cards = orders.map(function(o) {
+        var st = statuses[o.status] || statuses.pending;
+        var date = new Date(o.createdAt).toLocaleDateString('fa-IR');
+        return '<div class="bg-white rounded-2xl border-2 border-purple-100 p-4 shadow-sm hover:shadow-md transition">'
+          + '<div class="flex items-start gap-3">'
+          + '<div class="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-purple-100 to-pink-100">'
+          + '<img src="' + o.productImage + '" alt="" class="w-full h-full object-cover">'
+          + '</div>'
+          + '<div class="flex-1 min-w-0">'
+          + '<div class="flex items-center justify-between gap-2">'
+          + '<div class="font-black text-sm clamp-1">' + o.productName + '</div>'
+          + '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r ' + st.color + ' text-white whitespace-nowrap">' + st.emoji + ' ' + st.label + '</span>'
+          + '</div>'
+          + '<div class="text-xs text-stone-500 mt-1">🏪 ' + o.shopName + '</div>'
+          + '<div class="flex items-center justify-between mt-2">'
+          + '<div class="text-xs text-stone-500">' + fmt(o.quantity) + ' ' + o.productUnit + ' × ' + priceTag(o.productPrice) + '</div>'
+          + '<div class="font-black text-purple-700">' + priceTag(o.total) + '</div>'
+          + '</div>'
+          + '</div>'
+          + '</div>'
+          + '<div class="mt-3 pt-3 border-t border-dashed border-purple-100 flex justify-between items-center text-xs">'
+          + '<span class="text-stone-500">کد پیگیری: <span dir="ltr" class="font-bold text-purple-600">' + o.id + '</span></span>'
+          + '<span class="text-stone-500">' + date + '</span>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+
+      return header()
+        + '<div class="max-w-2xl mx-auto px-4 py-6">'
+        + '<div class="flex items-center justify-between mb-5">'
+        + '<h1 class="text-xl font-black flex items-center gap-2">'
+        + '<span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-purple-500 to-pink-500"></span>'
+        + '<span>📦 سفارش‌های من</span>'
+        + '</h1>'
+        + '<span class="text-xs text-stone-500 bg-white px-3 py-1 rounded-full border border-purple-200">' + fmt(orders.length) + ' سفارش</span>'
+        + '</div>'
+        + '<div class="space-y-3">' + cards + '</div>'
+        + '<div class="mt-5 text-center">'
+        + '<button onclick="if(confirm(\'همه سفارش‌ها پاک شود؟\')){localStorage.removeItem(\'' + ORDERS_KEY + '\');location.reload();}" '
+        + 'class="text-xs text-stone-400 hover:text-pink-600 underline">پاک کردن همه سفارش‌ها</button>'
+        + '</div>'
+        + '<div class="mt-8 text-center">'
+        + '<a href="#/" class="inline-block bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-black shadow-lg">🛍️ ادامه خرید</a>'
+        + '</div>'
+        + '</div>';
+    }
+
+    function notFoundView() {
+      return header()
+        + '<div class="max-w-md mx-auto text-center py-16 px-4">'
+        + '<div class="text-6xl mb-4">😕</div>'
+        + '<p class="text-stone-600 mb-6">صفحه‌ای که دنبالش بودی پیدا نشد.</p>'
+        + '<a href="#/" class="inline-block bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-black shadow-lg">'
+        + 'بازگشت به صفحه اصلی'
+        + '</a>'
+        + '</div>';
+    }
+
+    // ============ روتر ============
+    function render() {
+      var hash = window.location.hash || '#/';
+      var app = document.getElementById('app');
+      var html;
+
+      if (hash === '#/' || hash === '') {
+        html = homeView();
+      } else if (hash.indexOf('#/product/') === 0) {
+        html = productView(decodeURIComponent(hash.replace('#/product/', '')));
+      } else if (hash.indexOf('#/shop/') === 0) {
+        html = shopView(decodeURIComponent(hash.replace('#/shop/', '')));
+      } else if (hash.indexOf('#/order-success/') === 0) {
+        html = orderSuccessView(decodeURIComponent(hash.replace('#/order-success/', '')));
+      } else if (hash === '#/orders') {
+        html = ordersView();
+      } else {
+        html = notFoundView();
+      }
+
+      app.innerHTML = html;
+      window.scrollTo(0, 0);
+    }
+
+    window.addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>
